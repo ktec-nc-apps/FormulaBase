@@ -1695,6 +1695,15 @@ class ApiController extends Controller {
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 		}
+		// The page sends the time of change its editor was opened with. When the formula has changed since,
+		// the save would undo that change without a word: refuse it, and leave everything as it is.
+		// A caller that does not send it saves as before.
+		$base = $this->request->getParam('_baseUpdatedAt');
+		$was = (string)$f->getUpdatedAt();
+		$f->touch($this->now());
+		if (is_string($base) && $base !== '' && ($base !== $was || !$this->formulas->claim($id, $base, $f->getUpdatedAt()))) {
+			return new JSONResponse(['error' => 'The formula was changed after it was opened.'], Http::STATUS_CONFLICT);
+		}
 		// How many versions a formula keeps, and when they are taken, is the owner's
 		// setting, not whoever is editing: an editor it was shared with, set to keep
 		// one, wiped the owner's whole history with a single save (REVIEW P2).
@@ -1709,7 +1718,6 @@ class ApiController extends Controller {
 			}
 		}
 		$this->applyFormulaParams($f);
-		$f->setUpdatedAt($this->now());
 		return new JSONResponse($this->formulas->update($f)->jsonSerialize());
 	}
 
@@ -1775,7 +1783,7 @@ class ApiController extends Controller {
 		$f->setResultUnit((string)($snap['result_unit'] ?? ''));
 		$f->setDecimals((int)($snap['decimals'] ?? 2));
 		$f->setNotes((string)($snap['notes'] ?? ''));
-		$f->setUpdatedAt($this->now());
+		$f->touch($this->now());
 		return new JSONResponse($this->formulas->update($f)->jsonSerialize());
 	}
 

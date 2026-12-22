@@ -25267,6 +25267,22 @@ OC.L10N.register(
     "Input c should be normalized to [0,1].": "入力値 c は [0,1] に正規化してください。",
     "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "色の知覚的な明度 CIE L* を相対輝度から計算します。相対輝度の立方根の 116 倍から 16 を引きますが、非常に暗い色では直線の式を使います。輝度を 0（黒）から 100（白）までのほぼ均等な尺度に置き換えます。",
     "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "相対輝度 y は、基準の白が y=1（L*=100）となるように正規化してください。y が 216/24389（約 0.008856）以下の場合、CIE は立方根の代わりに L* = (24389/27)*y を使います。",
-    "The integral does not converge.": "積分が収束しません。"
+    "The integral does not converge.": "積分が収束しません。",
+    "Unlike the simple payback period it respects the time value of money. Returns the number of periods still under water; the investment pays back during the next one. If the cash flows never pay the investment back, the result is ∞.": "単純回収期間と違い、お金の時間価値を考えます。累計がまだマイナスの期の数を返し、次の期の途中で回収されます。回収できない場合は ∞ になります。",
+    "Estimates the daily basal metabolic rate for men from weight, height and age with the Harris-Benedict equation as revised by Roza and Shizgal in 1984. It represents the resting energy needed to sustain vital functions.": "ローザとシズガルが1984年に改訂したハリス・ベネディクト式により、体重・身長・年齢から男性の1日の基礎代謝量を推定します。生命維持に必要な安静時エネルギーを表します。",
+    "Estimates the daily basal metabolic rate for women from weight, height and age with the Harris-Benedict equation as revised by Roza and Shizgal in 1984. It gives the calories burned at rest to maintain basic bodily functions.": "ローザとシズガルが1984年に改訂したハリス・ベネディクト式により、体重・身長・年齢から女性の1日の基礎代謝量を推定します。安静時に基本的な身体機能を維持するために消費されるカロリーを示します。",
+    "Weight in kg, height in cm, age in years. The coefficients differ from those of the original 1919 equation. The result tends to run slightly higher than the newer Mifflin-St Jeor equation.": "体重はkg、身長はcm、年齢は歳で入力します。係数は1919年の原式と異なります。新しいミフリン・セントジョール式よりやや高めに出る傾向があります。",
+    "Weight in kg, height in cm, age in years; the coefficients are specific to females and differ from those of the original 1919 equation. The result typically reads a bit higher than Mifflin-St Jeor.": "体重はkg、身長はcm、年齢は歳で入力します。係数は女性用で、1919年の原式と異なります。ミフリン・セントジョール式よりやや高めに出るのが普通です。",
+    "Most accurate between about 7 and 13 weeks. Some references multiply the crown–rump length by 1.037 before taking the root, which gives about 1 day more (78.7 instead of 77.7 days at 45 mm).": "約 7〜13 週で最も正確です。頭殿長に 1.037 を掛けてから平方根を取る資料もあり、その場合は約 1 日長くなります（45 mm で 77.7 日が 78.7 日）。",
+    "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)": "スクリューウエイト貫入試験（Nsw）による許容支持力",
+    "Estimates the long-term allowable bearing capacity of the ground under a footing from a screw weight sounding test (formerly the Swedish weight sounding test), as qa = 30 + 0.6·Nsw. This is one of the formulas in Japan's Ministry of Land, Infrastructure, Transport and Tourism Notification No. 1113 of 2001.": "スクリューウエイト貫入試験（旧スウェーデン式サウンディング試験）の結果から、基礎の下の地盤の長期許容支持力を qa = 30 + 0.6・Nsw で推定します。平成13年国土交通省告示第1113号に示された式の一つです。",
+    "Nsw is the average number of half-turns per metre over the 2 m below the footing, counted as 150 where it is higher. It is not the SPT N-value. Where the screw sinks under the weights alone, without being turned, settlement has to be checked separately.": "Nsw は、基礎の底部から下方 2 m までの、貫入量 1 m あたりの半回転数の平均です。150 を超える場合は 150 とします。標準貫入試験の N 値とは別の値です。回転させなくてもおもりだけで沈む層（自沈層）がある場合は、沈下の検討が別に必要です。",
+    "Half-turns per metre of penetration (Nsw)": "貫入量 1 m あたりの半回転数（Nsw）",
+    "Optimal Fixed PV Tilt (Chang)": "固定 PV の最適傾斜角（チャン）",
+    "Gives the fixed tilt that maximises annual PV output at a latitude in the northern hemisphere, from the linear fit of Chang (2009) as quoted by Jacobson and Jadhav (2018).": "北半球のある緯度で、年間の太陽光発電量を最大にする固定の傾斜角を求めます。ジェイコブソンとジャダブ（2018）が引用しているチャン（2009）の一次式です。",
+    "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "「傾斜角 = 緯度」より少し寝かせた角度です。高緯度で曇りの多い地域では、最適な角度はこれより小さくなります。",
+    "The integral could not be calculated accurately enough. It may not converge.": "積分を十分な精度で計算できませんでした。収束しない可能性もあります。",
+    "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "編集している間に、この計算式がほかの場所で変更されたため、保存しませんでした。必要な内容をコピーしてからこの画面を閉じ、計算式を開き直してください。",
+    "Calculating…": "計算中…"
 },
 "nplurals=1; plural=0;");

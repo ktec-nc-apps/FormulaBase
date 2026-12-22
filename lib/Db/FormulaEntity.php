@@ -49,6 +49,18 @@ class FormulaEntity extends Entity implements \JsonSerializable {
 		$this->addType('sort', 'integer');
 	}
 
+	/**
+	 * Note the time of a change. Always later than the last one, by a second if need be: an editor is told
+	 * that the formula changed under them by this time alone, and two changes can fall within one second.
+	 */
+	public function touch(string $now): void {
+		$was = strtotime((string)$this->updatedAt);
+		if ($was !== false && $now <= (string)$this->updatedAt) {
+			$now = gmdate('Y-m-d\TH:i:s\Z', $was + 1);
+		}
+		$this->setUpdatedAt($now);
+	}
+
 	public function jsonSerialize(): array {
 		$vars = json_decode($this->variables ?? '[]', true);
 		if (!is_array($vars)) {

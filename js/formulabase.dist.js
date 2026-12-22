@@ -77,7 +77,7 @@
     if (res.status === 401) { if (rootProxy) rootProxy.authenticated = false; throw new Error('unauthorized'); }
     const ct = res.headers.get('content-type') || '';
     const body = ct.includes('json') ? await res.json() : await res.text();
-    if (!res.ok) throw new Error((body && body.error) || res.statusText);
+    if (!res.ok) throw Object.assign(new Error((body && body.error) || res.statusText), { status: res.status });
     return body;
   }
 
@@ -349,7 +349,7 @@
       }
       return NaN;
     }
-    function isqrt(n) { if (!nonNegInt(n)) return NaN; const m = B(n); if (m < 2n) return n; let x = B(Math.floor(Math.sqrt(n))); while (x * x > m) x--; while ((x + 1n) * (x + 1n) <= m) x++; return N(x); }
+    function isqrt(n) { if (!nonNegInt(n)) return NaN; const m = B(n); if (m < 2n) return n; let x = B(Math.floor(Math.sqrt(n))); for (let i = 0; i < 4; i++) x = (x + m / x) / 2n; while (x * x > m) x--; while ((x + 1n) * (x + 1n) <= m) x++; return N(x); }
     function issquare(n) { if (!isInt(n)) return NaN; if (n < 0) return 0; const r = B(isqrt(n)); return r * r === B(n) ? 1 : 0; }
     function isperfect(n) { if (!posInt(n)) return NaN; return sigma(n, 1) === 2 * n ? 1 : 0; }
 
@@ -362,6 +362,8 @@
       if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gamma(1 - x));
       x -= 1; let a = LC[0]; const t = x + LG + 0.5;
       for (let i = 1; i < LG + 2; i++) a += LC[i] / (x + i);
+      // t^(x + ½) alone passes 1e308 from x ≈ 142 on, Γ(x) only at 171.6: take the power in two halves there
+      if (x > 140) { const p = Math.pow(t, (x + 0.5) / 2); return Math.sqrt(2 * Math.PI) * p * Math.exp(-t) * a * p; }
       return Math.sqrt(2 * Math.PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a;
     }
     // ---- log-gamma and the pieces every distribution below is built from ----
@@ -916,9 +918,28 @@
     // Σ (±1)^k (x/2)^(2k+ν) / (k! Γ(k+ν+1)): J for sign −1, I for +1 (exact to rounding for small x, where the
     // integral forms lose everything to cancellation).
     function besselSeries(n, x, sign) {
-      const h = x / 2; let t = Math.pow(h, n) / gamma(n + 1), sum = t;
-      for (let k = 0; k < 400; k++) { t *= sign * h * h / ((k + 1) * (k + 1 + n)); sum += t; if (Math.abs(t) <= 1e-17 * Math.abs(sum) && k > x) break; }
+      const h = x / 2; let t = Math.pow(h, n) / gamma(n + 1);
+      // both parts leave the range of floating point for a high order, their quotient need not: use logarithms
+      if (Math.abs(n) > 140) t = (n + 1 < 0 && Math.floor(n + 1) % 2 ? -1 : 1) * Math.exp(n * Math.log(h) - lgamma(n + 1));
+      let sum = t;
+      for (let k = 0; k < 400 + 2 * x; k++) { tick(); t *= sign * h * h / ((k + 1) * (k + 1 + n)); sum += t; if (Math.abs(t) <= 1e-17 * Math.abs(sum) && k > x) break; }
       return sum;
+    }
+    // J_n(x) for a whole n > x ≥ 0: the recurrence run downwards from a much higher order, measured against
+    // J_0 + 2 J_2 + 2 J_4 + … = 1
+    function besseljDown(n, x) {
+      if (x === 0) return 0;
+      if (n > 1e6) return NaN;
+      if (x * x < n + 1) return besselSeries(n, x, -1); // no digits cancel in it here
+      let up = 0, v = 1, sum = 0, at = 0;
+      for (let k = 2 * Math.ceil((n + 20 + Math.sqrt(200 * n)) / 2); k > 0; k--) {
+        tick();
+        const w = 2 * k / x * v - up; up = v; v = w;
+        if (Math.abs(v) > 1e250) { v *= 1e-250; up *= 1e-250; sum *= 1e-250; at *= 1e-250; }
+        if (k - 1 === n) at = v;
+        if (k % 2 && k > 1) sum += 2 * v;
+      }
+      return at / (sum + v);
     }
     function besselj(n, x) {
       if (typeof n !== 'number' || typeof x !== 'number' || Number.isNaN(x) || Number.isNaN(n)) return NaN;
@@ -926,11 +947,13 @@
         if ((!(x > 0) && !(x === 0 && n > 0)) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
         if (x === 0) return 0;
         if (x <= 8) return besselSeries(n, x, -1);
-        const a = integrate((t) => Math.cos(n * t - x * Math.sin(t)), 0, Math.PI) / Math.PI;
-        const tail = Math.sin(n * Math.PI) / Math.PI * integrate((t) => Math.exp(-x * Math.sinh(t) - n * t), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
+        const a = quadSmooth((t) => Math.cos(n * t - x * Math.sin(t)), 0, Math.PI) / Math.PI;
+        const tail = Math.sin(n * Math.PI) / Math.PI * quadSmooth((t) => Math.exp(-x * Math.sinh(t) - n * t), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
         return a - tail;
       }
       if (n < 0) return (n % 2 ? -1 : 1) * besselj(-n, x);
+      // where n > |x| the value falls away far below 1, and the mean below is right to about 1e-16 of 1 only
+      if (n > Math.abs(x)) return (x < 0 && n % 2 ? -1 : 1) * besseljDown(n, Math.abs(x));
       const M = Math.max(64, Math.ceil(2 * Math.abs(x) + 2 * n + 64)); let s = 0;
       // A limit on the work: besselj(0, 1e12) was 2×10¹² turns of this loop (REVIEW P1/C2).
       if (M > 2e6) return NaN;
@@ -942,13 +965,16 @@
       if (!isInt(n)) {
         if ((!(x > 0) && !(x === 0 && n > 0)) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
         if (x === 0) return 0;
-        if (x <= 30) return besselSeries(n, x, 1);
-        const a = integrate((t) => Math.exp(x * Math.cos(t)) * Math.cos(n * t), 0, Math.PI) / Math.PI;
-        const tail = Math.sin(n * Math.PI) / Math.PI * integrate((t) => Math.exp(-x * Math.cosh(t) - n * t), 0, Math.acosh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
+        if (x <= 30 || (n > 0 && n * n > x)) return besselSeries(n, x, 1);
+        if (n < 0 && n * n > x) return besselSeries(-n, x, 1) + 2 / Math.PI * Math.sin(-n * Math.PI) * besselk(n, x);
+        const a = quadSmooth((t) => Math.exp(x * Math.cos(t)) * Math.cos(n * t), 0, Math.PI) / Math.PI;
+        const tail = Math.sin(n * Math.PI) / Math.PI * quadSmooth((t) => Math.exp(-x * Math.cosh(t) - n * t), 0, Math.acosh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
         return a - tail;
       }
       n = Math.abs(n); const M = Math.max(64, Math.ceil(2 * Math.abs(x) + 2 * n + 64)); let s = 0;
       if (M > 2e6) return NaN;
+      // the sum below is right to about 1e-16 of e^x, and I_n(x) is e^(−n²/2x) times that: far less for a high order
+      if (n * n > Math.abs(x)) return (x < 0 && n % 2 ? -1 : 1) * besselSeries(n, Math.abs(x), 1);
       for (let k = 0; k < M; k++) { tick(); const t = (k + 0.5) * Math.PI / M; s += Math.exp(x * Math.cos(t)) * Math.cos(n * t); }
       return s / M;
     }
@@ -956,17 +982,17 @@
       // K_ν(x) = ∫ exp(−x cosh t) cosh(νt) dt for every real order; K_−ν = K_ν
       if (typeof n !== 'number' || Number.isNaN(n) || !(x > 0) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN; n = Math.abs(n);
       const h = 0.02; let s = 0.5 * Math.exp(-x);
-      for (let k = 1; k < 100000; k++) { tick(); const t = k * h; const v = Math.exp(-x * Math.cosh(t)) * Math.cosh(n * t); s += v; if (v < 1e-18 * s && x * Math.cosh(t) > 40) break; }
+      for (let k = 1; k < 100000; k++) { tick(); const t = k * h; const v = Math.exp(-x * Math.cosh(t)) * Math.cosh(n * t); s += v; if (v <= 1e-18 * s && x * Math.cosh(t) > 40) break; }
       return s * h;
     }
     function bessely(n, x) {
       if (typeof n !== 'number' || Number.isNaN(n) || !(x > 0) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
       const whole = isInt(n);
       if (whole && n < 0) return (n % 2 ? -1 : 1) * bessely(-n, x);
-      const a = integrate((t) => Math.sin(x * Math.sin(t) - n * t), 0, Math.PI) / Math.PI;
+      const a = quadSmooth((t) => Math.sin(x * Math.sin(t) - n * t), 0, Math.PI) / Math.PI;
       // cos(νπ) is ±1 for a whole order, anything in between for the others
       const sgn = whole ? (n % 2 ? -1 : 1) : Math.cos(n * Math.PI);
-      const tail = integrate((t) => (Math.exp(n * t) + sgn * Math.exp(-n * t)) * Math.exp(-x * Math.sinh(t)), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x))) / Math.PI;
+      const tail = quadSmooth((t) => (Math.exp(n * t) + sgn * Math.exp(-n * t)) * Math.exp(-x * Math.sinh(t)), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x))) / Math.PI;
       return a - tail;
     }
     // Complete elliptic integrals K(k), E(k) (modulus k, |k| < 1) by the AGM; incomplete via Carlson.
@@ -1000,7 +1026,7 @@
       let sum = 0, zk = 1; for (let k = 1; k < 100000; k++) { tick(); zk *= z; const add = zk / Math.pow(k, s); sum += add; if (Math.abs(add) < 1e-17 * Math.abs(sum)) break; }
       return sum;
     }
-    // Adaptive Gauss–Kronrod (7/15) integration, also used by integral(x, a, b, …).
+    // Adaptive Gauss–Kronrod (7/15).
     const XGK = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0];
     const WGK = [0.022935322010529224963732008058970, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.169004726639267902826583426598550, 0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714];
     const WG = [0.129484966168869693270611432679082, 0.279705391489276667901467771423780, 0.381830050505118944950369775488975, 0.417959183673469387755102040816327];
@@ -1009,48 +1035,340 @@
       for (let j = 0; j < 7; j++) { const dx = h * XGK[j]; const f1 = f(c - dx), f2 = f(c + dx); k += WGK[j] * (f1 + f2); if (j % 2 === 1) g += WG[(j - 1) / 2] * (f1 + f2); }
       return [k * h, Math.abs((k - g) * h)];
     }
-    // A non-integrable singularity at s (approached from one side): |f| grows at least like 1/d, so
-    // d·|f(s + d)| does not shrink as d does. An integrable one (d^-p, p < 1) shrinks.
-    // The distances are base·1e-4…1e-8; next to an exact 0 they can go far closer.
-    function singular(f, s, side, base) {
-      const d = (s === 0 ? [1e-7, 1e-10, 1e-13] : [1e-4, 1e-6, 1e-8]).map((k) => side * k * base);
-      const g = d.map((x) => Math.abs(x) * Math.abs(f(s + x)));
-      return g.every((v) => Number.isFinite(v) && v > 0) && g[1] >= 0.999 * g[0] && g[2] >= 0.999 * g[1];
-    }
-    // set when an integral was found not to converge, so the screen can say why there is no number
-    let diverged = false;
-    function takeDiverged() { const d = diverged; diverged = false; return d; }
-    const diverge = () => { diverged = true; return NaN; };
-    function integrate(f, a, b, tol) {
-      if (!Number.isFinite(a) || !Number.isFinite(b)) {
-        // map an infinite range onto a finite one: x = t / (1 − t²)
-        if (a === b) return 0;
-        const g = (t) => { const x = t / (1 - t * t); const w = (1 + t * t) / ((1 - t * t) * (1 - t * t)); const v = f(x) * w; return Number.isFinite(v) ? v : 0; };
-        const lo = Number.isFinite(a) ? (a === 0 ? 0 : (-1 + Math.sqrt(1 + 4 * a * a)) / (2 * a)) : -1;
-        const hi = Number.isFinite(b) ? (b === 0 ? 0 : (-1 + Math.sqrt(1 + 4 * b * b)) / (2 * b)) : 1;
-        return integrate(g, lo, hi, tol);
-      }
-      tol = tol || 1e-12; if (a === b) return 0;
-      const scale = Math.min(1, Math.abs(b - a));
-      if (singular(f, a, b > a ? 1 : -1, Math.abs(a) || scale) || singular(f, b, b > a ? -1 : 1, Math.abs(b) || scale)) return diverge();
+    // For the Bessel functions above: a smooth, bounded integrand on a finite range. integral() uses integrate().
+    function quadSmooth(f, a, b) {
+      const tol = 1e-12; if (a === b) return 0;
       const stack = [[a, b]]; let total = 0, n = 0;
       const whole = gk(f, a, b); if (whole[1] <= tol * Math.max(1, Math.abs(whole[0]))) return whole[0];
       while (stack.length && n < 20000) {
         tick();
         const [x0, x1] = stack.pop(); const [v, e] = gk(f, x0, x1); n++;
-        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0))) total += v;
-        else if (Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) {
-          // could not be resolved at any width: see whether something here is not integrable
-          const s = (x0 + x1) / 2;
-          // s is only known to within the interval, so the probes stay well outside it
-          const base = Math.max(1, Math.abs(s));
-          if (singular(f, s, 1, base) || singular(f, s, -1, base)) return diverge();
-          total += v;
-        } else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
+        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0)) || Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) total += v;
+        else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
       }
-      // parts of the range never looked at: a partial total is not the integral
-      if (stack.length) return diverge();
-      return total;
+      return stack.length ? NaN : total;
+    }
+
+    // ---- integral(x, a, b, …) ----
+    // The range is cut into pieces. Away from its ends a piece is integrated in x; towards an end s, or towards
+    // infinity, in v with |x − s| = exp(∓v), where a power of the distance becomes an exponential: that covers
+    // every order of magnitude, so neither an unbounded end nor an unknown scale is missed. What lies past the last
+    // distance floating point can tell apart is added from the power law the integrand follows there (powerTail),
+    // or, when it oscillates for ever, from the sum of its half-waves (waveTail).
+    // The answer is a number only when the error estimate says it is right; otherwise NaN and one of two flags:
+    // diverged (it has no value) or imprecise (it could not be worked out well enough — it may or may not have one).
+    // The same algorithm as Special::integrate in PHP; both engines must give the same answers.
+    let diverged = false, imprecise = false;
+    function takeDiverged() { const d = diverged; diverged = false; return d; }
+    function takeImprecise() { const d = imprecise; imprecise = false; return d; }
+    const INT_GOAL = 1e-10, INT_ACCEPT = 2e-9;      // relative error aimed at, and the largest one shown as an answer
+    const INT_ROUND = 2e-14, INT_ROUND_ACCEPT = 1e-13; // the same, relative to ∫|f| (rounding, when parts cancel)
+    const INT_PANELS = 16000;
+    const LN16 = 2.772588722239781, LN4 = 1.3862943611198906, LN2 = 0.6931471805599453;
+    // weights that carry the four outermost nodes on to the edge of a panel (cubic through them)
+    const EDGE = [0, 1, 2, 3].map((i) => [0, 1, 2, 3].reduce((p, j) => (j === i ? p : p * (1 - XGK[j]) / (XGK[i] - XGK[j])), 1));
+    // One panel: Gauss–Kronrod on [a, b] in the variable of the map [kind, s, dir]: kind 0 is x itself, kind ∓1 is
+    // v with x = s + dir·exp(kind·v). k value, e error, q the part of it that is |K − G|, s ∫|f|, top the largest
+    // |integrand|, high the largest |integrand|·exp(−v), bad how many of the 15 points gave no finite value and hole how
+    // many of those no value at all (NaN), wave whether the sign changes, from the panel this one is half of.
+    function panel(f, map, a, b, from) {
+      const c = (a + b) / 2, h = (b - a) / 2, kind = map[0];
+      let bad = 0, hole = 0, top = 0, high = 0, pos = false, neg = false;
+      const all = [];
+      const at = (u, edge) => {
+        tick();
+        let x = u, w = 1; if (kind) { w = Math.exp(kind * u); x = map[1] + map[2] * w; if (map[1] !== 0) w = Math.abs(x - map[1]); } // the distance actually taken
+        let v = f(x);
+        // one undefined point (0/0) in an otherwise good place: take the value right beside it
+        if (Number.isNaN(v)) v = kind ? f(map[1] + map[2] * w * (1 + 1e-9)) : f(x + 1e-9 * h);
+        v *= w;
+        if (edge) return v;
+        if (!Number.isFinite(v)) { bad++; if (Number.isNaN(v)) hole++; v = 0; }
+        all.push(v); const m = Math.abs(v), t = kind > 0 ? m / w : m * w; if (m > top) top = m; if (t > high) high = t; if (v > 0) pos = true; else if (v < 0) neg = true;
+        return v;
+      };
+      const mid = at(c); let k = WGK[7] * mid, g = WG[3] * mid, s = WGK[7] * Math.abs(mid);
+      for (let j = 0; j < 7; j++) {
+        const dx = h * XGK[j], f1 = at(c - dx), f2 = at(c + dx);
+        k += WGK[j] * (f1 + f2); s += WGK[j] * (Math.abs(f1) + Math.abs(f2)); if (j % 2 === 1) g += WG[(j - 1) / 2] * (f1 + f2);
+      }
+      // the error as QUADPACK estimates it: |K − G| belongs to the 7-point rule, the 15-point one is far better once both are close
+      const avg = k / 2; let vary = WGK[7] * Math.abs(mid - avg); for (let j = 0; j < 7; j++) vary += WGK[j] * (Math.abs(all[2 * j + 1] - avg) + Math.abs(all[2 * j + 2] - avg));
+      // (true of a smooth integrand, where halving makes |K − G| collapse; where it does not, |K − G| is all there is to go by)
+      const d = Math.abs(k - g), rough = from && d * h > 0.01 * from.d; let e = vary > 0 && !rough ? Math.min(d, vary * Math.pow(200 * d / vary, 1.5)) : d; const q = e * h;
+      // no node lies in the outer 0.4 % at either side: a jump there shows only in the value at the edge
+      for (let i = 1; i < 3; i++) { const miss = Math.abs(at(i === 1 ? a : b, true) - EDGE.reduce((t, w, j) => t + w * all[2 * j + i], 0)); if (miss > 1e-4 * vary && miss < Infinity) e += 0.0086 * miss; }
+      return { map, a, b, k: k * h, e: e * h, q, d: d * h, rough, s: s * h, top, high, bad, hole, wave: pos && neg, sign: pos && !neg ? 1 : neg && !pos ? -1 : 0, depth: from ? from.depth + 1 : 0, from };
+    }
+    // Whether halving n times has reduced the error by no more than a factor `by` each: far less than at a jump (0.7),
+    // or than where the integrand is smooth (0.4: a jump, or a point where it slowly grows without bound).
+    function slow(p, n, by = 0.7) { let q = p; for (let i = 0; i < n; i++) { q = q.from; if (!q) return false; } return p.q > Math.pow(by, n) * q.q; }
+    // Panels from v0 outwards towards an end, until what comes is negligible (done) or cannot be evaluated (limit).
+    function march(f, end, area, eco) {
+      const { map, v0, vMax } = end, far = map[0] > 0; const list = [];
+      const core = far ? (eco ? 23 : 46) : v0;
+      let v = v0, quiet = 0, state = 'limit', sum = area;
+      while (v < vMax - 1e-9) {
+        let w = far ? (v < 11.5 ? (eco ? 0.5 : 0.1) : v < core ? (eco ? 1 : 0.35) : LN16) : v < 46 ? (eco ? 2 : 1) : LN16;
+        if (v + 1.5 * w > vMax) w = vMax - v;
+        const p = panel(f, map, v, v + w);
+        if (p.bad) { end.stop = p.hole ? 'hole' : 'overflow'; break; }
+        list.push(p); sum += p.s; v += w;
+        quiet = p.s <= 1e-17 * sum ? quiet + 1 : 0;
+        // (a feature on a scale not reached yet looks like nothing at all, so a stretch of zeros is followed further)
+        if (v >= core && quiet >= 3 && sum > 0 && (sum > area || v >= 46)) { state = 'done'; break; }
+      }
+      const last = list[list.length - 1];
+      if (last && last.s <= 1e-15 * sum) {
+        state = 'done';
+        // from something to nothing at all, 1e40 away or more: that is x² and the like passing 1e308, not the integrand ending
+        let n = list.length; while (n && list[n - 1].s === 0) n--;
+        if (n < list.length && n && list[n - 1].b > 92 && list[n - 1].s > 1e-15 * sum) { list.length = n - 1; v = n > 1 ? list[n - 2].b : v0; state = 'limit'; }
+      }
+      // how far the integrand keeps changing sign while it still matters
+      let span = 0, sign = 0;
+      for (const p of list) { if (p.wave || (p.sign && sign && p.sign !== sign)) { p.turns = true; if (p.s > 1e-11 * sum) span += p.b - p.a; } if (p.sign) sign = p.sign; }
+      const tail = list.slice(-4).filter((p) => p.turns).length;
+      end.list = list; end.vEnd = v; end.state = state; end.span = span; end.waves = span >= 12 || (state === 'limit' && tail >= 2);
+      return sum - area;
+    }
+    // Growing ever faster, or steadily, right up to where floating point ends: no value.
+    function growing(list) {
+      const l = list.slice(-6); if (l.length < 6 || l[0].sign === 0 || l.some((p) => p.sign !== l[0].sign)) return false;
+      const at = (p) => p.b - (1 - XGK[0]) / 2 * (p.b - p.a); let was = 0.3; // the outermost node, where the largest value is
+      for (let i = 1; i < 6; i++) { const r = Math.log(l[i].top / l[i - 1].top) / (at(l[i]) - at(l[i - 1])); if (!(r >= 0.98 * was)) return false; was = r; }
+      return true;
+    }
+    // The part of an end past v: the integrand is g = q^r (c0 + c1 q + c2 q²), q = exp(−v), fitted there; its integral
+    // to v = ∞ is exact. Tried at several v, keeping the one that agrees best with the next one plus the panel between.
+    // Returns { v, k, e }, or { diverged } / { imprecise } / { undefined }.
+    function powerTail(f, end, area) {
+      const { map, v0, vEnd } = end; if (growing(end.list)) return { diverged: true };
+      // cut short where the integrand could not be evaluated: it has no value there, or is too large a number
+      if (end.stop) return end.stop === 'hole' && map[0] < 0 ? { undefined: true } : { imprecise: true };
+      const g = (w) => f(map[1] + map[2] * w) * w;
+      const fit = (v) => {
+        // at the distances d, 2d, 4d, 8d (inwards), d being one floating point holds exactly
+        let d = Math.exp(map[0] * v); if (map[0] < 0) d = Math.abs(map[1] + map[2] * d - map[1]);
+        v = map[0] * Math.log(d);
+        const y = [0, 1, 2, 3].map((i) => g(d * Math.pow(2, -map[0] * i)));
+        const same = y.every((z) => Number.isFinite(z) && z !== 0 && (z > 0) === (y[0] > 0)); if (!same) return null;
+        const l = [0, 1, 2].map((i) => Math.log(y[i + 1] / y[i]) / LN2);
+        const r1 = 2 * l[0] - l[1], r2 = 2 * l[1] - l[2], r = (4 * r1 - r2) / 3;
+        const z = [0, 1, 2].map((i) => y[i] * Math.pow(2, -i * r));
+        const c2 = (z[2] - 3 * z[1] + 2 * z[0]) / 6, c1 = z[1] - z[0] - 3 * c2, c0 = z[0] - c1 - c2;
+        return { v, r, k: r > 0 ? c0 / r + c1 / (r + 1) + c2 / (r + 2) : NaN };
+      };
+      const open = map[0] > 0 || map[1] === 0; // floating point reaches as far as it can count, not only to the spacing around s
+      const n = Math.min(open ? 24 : 100, Math.floor((vEnd - v0) / LN4));
+      const fits = []; for (let i = n; i >= 0; i--) { const v = vEnd - i * LN4; if (v - 3 * LN2 >= v0 - 1e-9) fits.push(fit(v)); }
+      const good = fits.filter((x) => x);
+      if (good.length < 3) return { imprecise: true };
+      // the exponent: where two neighbouring fits agree best
+      let best = null;
+      for (let i = 0; i + 1 < fits.length; i++) if (fits[i] && fits[i + 1]) { const d = Math.abs(fits[i].r - fits[i + 1].r); if (!best || d < best.d) best = { d, r: fits[i].r }; }
+      if (!best) return { imprecise: true };
+      if (open) {
+        const last = good[good.length - 1], half = fit((Math.max(v0, 0) + last.v) / 2);
+        if (half && last.v > 100 && Math.abs(last.r) > 1e-8 && Math.abs(last.r - half.r) > 0.1 * Math.abs(last.r)) {
+          // the exponent itself fades like m/v: the integrand is 1/(d·ln(d)^m), which has a value only for m > 1
+          const m = last.r * last.v;
+          return last.r < 0.05 && m <= 1.005 ? { diverged: true } : { imprecise: true };
+        }
+      }
+      if (best.r < -1e-4 && best.d < 0.1 * Math.abs(best.r)) return { diverged: true };
+      if (best.r <= 1e-8) return best.d < 1e-6 ? { diverged: true } : { imprecise: true };
+      const gap = [];
+      for (let i = 0; i + 1 < fits.length; i++) {
+        if (!fits[i] || !fits[i + 1]) { gap.push(NaN); continue; }
+        const p = panel(f, map, fits[i].v, fits[i + 1].v);
+        gap.push(p.bad ? NaN : Math.abs(fits[i].k - fits[i + 1].k - p.k) + 1e-16 * Math.abs(fits[i].k));
+      }
+      // not before a place the integrand does not pass smoothly, such as a jump right beside the end (rounding of the distance apart)
+      let from = -Infinity;
+      for (const p of end.list) if (p.e > Math.max(1e-11 * area, 2e-15 * Math.abs(map[1]) / Math.exp(map[0] * (map[0] > 0 ? p.a : p.b)) * p.s)) from = p.b;
+      let out = null;
+      for (let i = 0; i < gap.length && !(out && out.e <= 1e-12 * area); i++) { // the first good enough: further out there is only more rounding
+        if (!Number.isFinite(gap[i]) || fits[i].v < from - 1e-9) continue;
+        // the steps still to come add up like a geometric series
+        const next = Number.isFinite(gap[i + 1]) ? gap[i + 1] : gap[i], before = i && Number.isFinite(gap[i - 1]) ? gap[i - 1] : gap[i];
+        const rate = gap[i] <= 1e-12 * Math.abs(fits[i].k) ? 0.9 : Math.min(0.9999, gap[i] / before);
+        const e = Math.max(gap[i], next) / (1 - rate);
+        if (!out || e < out.e) out = { v: fits[i].v, k: fits[i].k, e };
+      }
+      return out || { imprecise: true };
+    }
+    // The part of an end where the integrand changes sign for ever: the half-waves between its zeros, summed as an
+    // alternating series (repeated means). { v, k, e } with v where the first zero is, or { diverged } / { imprecise }.
+    function waveTail(f, end) {
+      const { map, v0, list } = end, far = map[0] > 0;
+      // t grows towards the end
+      const F = (t) => { tick(); return far ? f(map[1] + map[2] * t) : f(map[1] + map[2] / t) / (t * t); };
+      const fail = { imprecise: true };
+      // the height of the waves (in t) along the way: no value unless it dies away, none trusted if it comes back
+      const block = []; for (let i = 0; i < list.length; i += 5) { let m = 0; for (const p of list.slice(i, i + 5)) m = Math.max(m, p.high); block.push([list[i].a, m]); }
+      const first = list.findIndex((p) => p.turns); if (first < 0) return fail;
+      const heights = block.filter((x) => x[0] >= list[first].a).map((x) => x[1]); if (heights.length < 2) return fail;
+      const zero = (t, dt) => {
+        let a = t, fa = F(a), n = 0;
+        while (n++ < 4000) {
+          let b = a + dt; const fb = F(b); if (!Number.isFinite(fb)) return NaN;
+          if (fa !== 0 && fb !== 0 && (fa > 0) !== (fb > 0)) {
+            for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if (m <= a || m >= b) break; const fm = F(m); if ((fm > 0) === (fa > 0) && fm !== 0) a = m; else b = m; }
+            return (a + b) / 2;
+          }
+          a = b; fa = fb;
+        }
+        return NaN;
+      };
+      const t0 = Math.exp(Math.max(v0, list[first].a));
+      let dt = t0 * 0.02, z0 = NaN, gap = NaN, found = false;
+      for (let i = 0; i < 14 && !found; i++) {
+        z0 = zero(t0, dt); if (Number.isNaN(z0)) return fail;
+        const z1 = zero(z0 + 0.05 * dt, dt), z2 = zero(z0 + 0.007 * dt, dt / 7); gap = z1 - z0;
+        if (gap >= 4 * dt && Math.abs(z1 - z2) <= 1e-6 * gap) found = true; else dt = Math.min(dt / 5, gap > 0 ? gap / 6 : dt / 5);
+      }
+      if (!found) return fail;
+      const N = 48, part = [], sums = []; let z = z0, sum = 0, area = 0, err = 0;
+      for (let i = 0; i < N; i++) {
+        const nz = zero(z + 0.05 * gap, gap / 6); if (Number.isNaN(nz)) return fail;
+        const m = (z + nz) / 2, p = gk(F, z, m), q = gk(F, m, nz), I = p[0] + q[0];
+        if (!Number.isFinite(I) || I === 0 || (i && (I > 0) === (part[i - 1] > 0))) return fail;
+        gap = nz - z; z = nz; sum += I; area += Math.abs(I); err += p[1] + q[1]; part.push(I); sums.push(sum);
+      }
+      const late = block.filter((x) => x[0] >= Math.log(z)).map((x) => x[1]);
+      const fall = Math.abs(part[N - 1] / part[N / 2 - 1]);
+      const left = late.length ? late[late.length - 1] / heights[0] : 1;
+      if (fall > 0.98 && left > 0.01) return far && end.vEnd > 100 && left >= 0.8 ? { diverged: true } : fail;
+      if (late.length && Math.max(...late) > 1.5 * heights[0]) return fail;
+      const mean = (to) => { let r = sums.slice(8, to); while (r.length > 1) r = r.slice(1).map((x, i) => (x + r[i]) / 2); return r[0]; };
+      const k = mean(N), e = Math.max(Math.abs(k - mean(N - 3)), Math.abs(k - mean(N - 8))) + err;
+      return { v: Math.log(z0), k, e, s: area };
+    }
+    // Where |f| is largest in a panel that no amount of halving resolves, if f is unbounded there; undefined otherwise.
+    function singularPoint(f, p) {
+      const X = (u) => (p.map[0] ? p.map[1] + p.map[2] * Math.exp(p.map[0] * u) : u);
+      let a = Math.min(X(p.a), X(p.b)), b = Math.max(X(p.a), X(p.b)); const w0 = b - a; a -= w0; b += w0;
+      const size = (x) => { const v = Math.abs(f(x)); return Number.isNaN(v) ? -1 : v; };
+      let s = (a + b) / 2;
+      for (let i = 0; i < 40; i++) {
+        const h = (b - a) / 32; let m = -2;
+        for (let j = 0; j <= 32; j++) { tick(); const x = a + j * h, v = size(x); if (v > m) { m = v; s = x; } }
+        if (m === Infinity || h <= 1e-17 * Math.abs(s) || h === 0) break;
+        a = s - h; b = s + h;
+      }
+      const wide = w0 * Math.pow(2, p.depth), base = Math.min(Math.abs(s) || wide, wide); // the scale of the panel this one came from
+      return [1, -1].some((d) => { const z = [1e-5, 1e-6, 1e-7, 1e-8, 1e-9].map((q) => size(s + d * q * base)); return z[0] >= 0 && z.every((v, i) => i === 0 || v > 1.01 * z[i - 1]); }) ? s : undefined;
+    }
+    // The integral over consecutive cuts. { k } or { diverged } / { imprecise } / { undefined } / { cut } (a point to cut at first).
+    function integrateCuts(f, cuts, eco, waves) {
+      let list = [], ends = [], area = 0; const add = (p) => { list.push(p); area += p.s; };
+      const plain = [0, 0, 1];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        let p = cuts[i], q = cuts[i + 1];
+        if (p === -Infinity || q === Infinity) {
+          const s = p === -Infinity ? q : p, dir = p === -Infinity ? -1 : 1, D = Math.max(1, Math.abs(s));
+          ends.push({ map: [1, s, dir], v0: Math.log(D), vMax: 700 });
+          if (dir > 0) q = s + D; else p = s - D;
+        }
+        const L = q - p, h = L / 64;
+        if (eco) {
+          const four = [0, 1, 2, 3].map((j) => panel(f, plain, p + j * L / 4, j === 3 ? q : p + (j + 1) * L / 4));
+          const s = four.reduce((t, x) => t + x.s, 0);
+          if (four.every((x) => !x.bad) && four.reduce((t, x) => t + x.e, 0) <= 1e-13 * s && s > 0) { four.forEach(add); continue; }
+        }
+        // the panels must meet exactly, also where floating point is coarse
+        const n = eco ? 8 : 62, from = p + h, to = q - h; let x0 = from;
+        for (let j = 1; j <= n; j++) { const x1 = j === n ? to : from + 62 * h * j / n; add(panel(f, plain, x0, x1)); x0 = x1; }
+        for (const [s, dir, m] of [[p, 1, from], [q, -1, to]]) {
+          const near = Math.abs(s) * 1.4e-14, d = Math.abs(m - s); // closer than near, the distance from s is mostly rounding
+          if (h <= 64 * near) add(panel(f, plain, Math.min(s, m), Math.max(s, m)));
+          else ends.push({ map: [-1, s, dir], v0: -Math.log(d), vMax: s === 0 ? 700 : -Math.log(near), edge: m });
+        }
+      }
+      if (list.some((p) => p.bad === 15)) return { undefined: true };
+      let k0 = 0, e0 = 0;
+      for (const end of ends) area += march(f, end, area, eco);
+      for (const end of ends) {
+        if (end.edge !== undefined) {
+          // nothing special at this end: one panel in x does better than the logarithmic ones, and they agree
+          const p = panel(f, plain, Math.min(end.map[1], end.edge), Math.max(end.map[1], end.edge));
+          let k = 0, e = 0; for (const x of end.list) { k += x.k; e += x.e; }
+          // (on a short range far from 0 the logarithmic ones stop early and their distances are rounded: allow for both)
+          const rest = end.state === 'limit' && end.list.length ? 2 * end.list[end.list.length - 1].top : 0;
+          const coarse = 4e-16 * Math.abs(end.map[1]) / Math.abs(end.edge - end.map[1]);
+          if (!p.bad && !end.stop && p.e <= 2e-11 * area && Math.abs(p.k - k) <= e + rest + (1e-12 + coarse) * area) { list.push(p); continue; }
+        }
+        if (end.state === 'done' && !end.waves && !(waves && end.span >= 5)) { list.push(...end.list); continue; }
+        const t = end.waves || (waves && end.span >= 5) ? waveTail(f, end) : powerTail(f, end, area);
+        if (t.diverged || t.undefined) return t;
+        if (t.imprecise) {
+          // no sign changes, yet the mean height grows: whatever the details, the area does too
+          const n = end.list.length, m = Math.floor(n / 2), one = n && end.list[n - 1].sign && end.list.every((p) => p.sign === end.list[n - 1].sign);
+          if (one && n > 40 && end.vEnd > 100 && end.list.slice(m).every((p, i) => i === 0 || p.s > end.list[m + i - 1].s)) return { diverged: true };
+          return t;
+        }
+        k0 += t.k; e0 += t.e; area += t.s || Math.abs(t.k);
+        let at = end.v0;
+        for (const p of end.list) if (p.b <= t.v + 1e-9) { list.push(p); at = p.b; }
+        if (t.v > at + 1e-9) list.push(panel(f, end.map, at, t.v));
+      }
+      const inside = (s) => s !== undefined && s > cuts[0] && s < cuts[cuts.length - 1] && !cuts.includes(s);
+      let count = list.length, was = Infinity, stall = 0;
+      for (;;) {
+        let k = k0, e = e0, bad = false; area = Math.abs(k0);
+        for (const p of list) { k += p.k; e += p.e; area += p.s; if (p.bad) bad = true; }
+        const goal = Math.max(INT_GOAL * Math.abs(k), INT_ROUND * area), right = !bad && e <= Math.max(INT_ACCEPT * Math.abs(k), INT_ROUND_ACCEPT * area);
+        // a spike of both signs within one panel cancels in the sum without being resolved
+        const spike = (p) => p.wave && p.depth < 60 && p.s > goal && p.top * (p.b - p.a) > 5 * p.s;
+        // good enough and no longer improving: what is left is the rounding in the integrand itself
+        stall = e > 0.7 * was ? stall + 1 : 0; was = e;
+        if (right && (e - e0 <= goal || stall >= 3) && !list.some(spike)) return { k, area };
+        // where halving gains nothing: is the integrand unbounded there?
+        let worst = null; for (const p of list) if (!p.seen && (!worst || p.q > worst.q) && (slow(p, 8) || (p.depth % 4 === 0 && slow(p, 8, 0.4)))) worst = p;
+        if (worst) { const s = singularPoint(f, worst); if (inside(s)) return { cut: s }; worst.seen = true; }
+        // halve the panels with the largest errors, as many as it takes for the rest to add up to little
+        const errors = list.map((p) => p.e).sort((x, y) => x - y); let share = 0, rest = 0;
+        for (const x of errors) { rest += x; if (rest > goal / 2) break; share = x; }
+        const next = []; let split = 0;
+        for (const p of list) {
+          if (p.done || !(p.bad || p.e > share || spike(p)) || (!p.bad && p.e <= 4e-15 * p.s && !spike(p))) { next.push(p); continue; }
+          if (p.bad === 15) return p.map[0] ? { imprecise: true } : { undefined: true };
+          const m = (p.a + p.b) / 2, last = !(m > p.a && m < p.b);
+          if (p.depth === 30 || last) { const s = singularPoint(f, p); if (inside(s)) return { cut: s }; if (p.bad) return { imprecise: true }; }
+          if (p.depth >= 60 || last) { p.done = true; next.push(p); continue; }
+          const l = panel(f, p.map, p.a, m, p), r = panel(f, p.map, m, p.b, p); split++;
+          // Next to a point where the integrand is not smooth the two rules can agree by chance, and a half that is
+          // wrong looks exact. So a half is believed only when halving no longer changed the sum by much; until
+          // then what it did change, or a part of the error before, is the measure.
+          if (!p.bad && !l.bad && !r.bad) { const off = Math.max(0.3 * Math.abs(p.k - l.k - r.k), p.rough ? 0.2 * p.e : 0); if (l.e + r.e < 0.2 * off) { l.e = Math.max(l.e, off); r.e = Math.max(r.e, off); } }
+          next.push(l, r);
+        }
+        count += 2 * split;
+        if (split && count <= INT_PANELS) { list = next; continue; }
+        if (right) return { k, area };
+        return split && !waves && ends.some((x) => x.span >= 5) ? { retry: true } : { imprecise: true };
+      }
+    }
+    // how: { eco } a cheaper look for an integrand that is itself slow (an integral inside an integral);
+    // { zero } the integrand may well be 0 everywhere. Without it, finding nothing but zeros is not an answer: exp(−(x−1e9)²)
+    // is 0 in floating point at every point tried.
+    function integrate(f, a, b, how) {
+      how = how || {};
+      if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
+      if (a === b) return 0;
+      if (a > b) return -integrate(f, b, a, how);
+      let cuts = a < 0 && b > 0 ? [a, 0, b] : [a, b], waves = false;
+      for (let i = 0; i < 12; i++) {
+        const r = integrateCuts(f, cuts, how.eco, waves);
+        if (r.cut !== undefined) { cuts = cuts.concat(r.cut).sort((x, y) => x - y); continue; }
+        if (r.retry) { waves = true; continue; }
+        if (r.diverged) { diverged = true; return NaN; }
+        if (r.undefined) return NaN;
+        if (r.imprecise || (r.area === 0 && !how.zero)) break;
+        return Math.abs(r.k) <= 4e-16 * r.area ? 0 : r.k; // the parts cancel to the last digit
+      }
+      imprecise = true; return NaN;
     }
     // Numerical derivative of order 1–4 by Richardson-extrapolated central differences.
     function derivative(f, x, order) {
@@ -1106,7 +1424,7 @@
       chi2pdf, chi2cdf, chi2inv, tpdf, tcdf, tinv, fpdf, fcdf, finv, binompdf, binomcdf, poisspdf, poisscdf,
       exppdf, expcdf, expinv, lognpdf, logncdf, logninv, weibpdf, weibcdf, weibinv, geompdf, geomcdf, hygepdf, nbinpdf,
       erfinv, expint, ei, si, ci, besselj, bessely, besseli, besselk, ellipk, ellipe, ellipf, ellipeinc, polylog,
-      _integrate: integrate, _takeDiverged: takeDiverged, _derivative: derivative, _findRoot: findRoot,
+      _integrate: integrate, _takeDiverged: takeDiverged, _takeImprecise: takeImprecise, _derivative: derivative, _findRoot: findRoot,
       _tick: tick, _onTick: (fn) => { onTick = fn; },
       gcd, lcm, fact, binom, perm, isprime, nextprime, prevprime, primepi, nthprime, phi, sigma, tau, mu,
       omega, bigomega, radical: rad, lpf, gpf, carmichael, powmod, modinv, crt, fib, lucas, catalan, bell, partitions,
@@ -1239,7 +1557,8 @@
     function neg(a) { if (isA(a)) return a.map(neg); if (isC(a)) return simp(new Cx(-a.re, -a.im)); return -a; }
     // Lift a numeric function over lists/matrices; complex arguments use cfn when given.
     function lift(fn, cfn) {
-      const f = function () {
+      const f = function (x) {
+        if (typeof x === 'number' && arguments.length === 1) return fn(x); // the usual case, without the detour
         const args = Array.from(arguments);
         const ai = args.findIndex(isA);
         if (ai >= 0) return args[ai].map((x) => { const a2 = args.slice(); a2[ai] = x; return f.apply(null, a2); });
@@ -1408,7 +1727,21 @@
   }
   // Which argument is the body (the part the counter lives in).
   function binderBody(n) { const k = n.name.toLowerCase(); return k === 'deriv' ? n.args[2] : n.args[n.args.length - 1]; }
-  function evalBinder(n, scope) {
+  // Whether a formula is slow to evaluate: another sum, product, integral, derivative or equation inside it, or a function that is one.
+  function isSlow(n) { return !!n && ((n.type === 'call' && (isBinder(n) || /^(bessel|polylog)/i.test(n.name) || n.args.some(isSlow))) || isSlow(n.arg) || isSlow(n.l) || isSlow(n.r)); }
+  // Whether an integrand found to be 0 wherever it was looked at can be taken to be 0: a factor of it is, or nothing
+  // in it fades to 0 the way exp(−x²) does (which is 0 in floating point nearly everywhere, and still has an area).
+  const NO_FADING = ['if', 'piecewise', 'min', 'max', 'abs', 'sign', 'floor', 'ceil', 'trunc', 'round', 'roundto', 'frac', 'mod', 'clamp', 'sqrt', 'and', 'or', 'xor', 'not'];
+  function mayBeZero(n, k, scope) {
+    const factor = (m) => (!mentionsVar(m, k) ? evalAST(m, scope) === 0 : m.type === 'unary' ? factor(m.arg)
+      : m.type === 'bin' && (m.op === '*' ? factor(m.l) || factor(m.r) : m.op === '/' ? factor(m.l) : (m.op === '+' || m.op === '-') && factor(m.l) && factor(m.r)));
+    const steady = (m) => m.type === 'num' || m.type === 'const' || m.type === 'var' || (m.type === 'unary' ? steady(m.arg)
+      : m.type === 'bin' ? steady(m.l) && steady(m.r) && (m.op !== '^' || m.r.type === 'num') : NO_FADING.includes(m.name.toLowerCase()) && m.args.every(steady));
+    return factor(n) || steady(n);
+  }
+  let binderDepth = 0; // how many of these are being worked out, one inside another
+  function evalBinder(n, scope) { binderDepth++; try { return evalBinderIn(n, scope); } finally { binderDepth--; } }
+  function evalBinderIn(n, scope) {
     const k = n.args[0].name; const kind = n.name.toLowerCase();
     const body = binderBody(n);
     const inner = Object.assign({}, scope);
@@ -1420,7 +1753,7 @@
       for (let i = Math.ceil(a); i <= b; i++) { inner[k] = i; const v = evalAST(body, inner); acc = VAL.bin(kind === 'sum' ? '+' : '*', acc, v); }
       return acc;
     }
-    if (kind === 'integral') { const a = evalAST(n.args[1], scope), b = evalAST(n.args[2], scope); if (typeof a !== 'number' || typeof b !== 'number') return NaN; return a > b ? -ML._integrate(f, b, a) : ML._integrate(f, a, b); }
+    if (kind === 'integral') { const a = evalAST(n.args[1], scope), b = evalAST(n.args[2], scope); if (typeof a !== 'number' || typeof b !== 'number') return NaN; return ML._integrate(f, a, b, { eco: binderDepth > 1 || isSlow(body), zero: mayBeZero(body, k, scope) }); }
     if (kind === 'deriv') { const x0 = evalAST(n.args[1], scope); const ord = n.args.length === 4 ? evalAST(n.args[3], scope) : 1; return ML._derivative(f, x0, ord); }
     if (kind === 'solve') {
       if (n.args.length === 3) return ML._findRoot(f, evalAST(n.args[1], scope));
@@ -1635,20 +1968,48 @@
   function extractVars(expr) { try { return collectVars(parseAST(expr), [], {}); } catch (e) { return []; } }
 
   // Numerically solve `expr` for `key` such that evaluating it (with the rest of
-  // `scope` held fixed) equals `target`: the secant method from several seed points,
-  // then bisection wherever a log-spaced scan sees the sign change. Every test is
-  // relative, because answers run from 1e-34 (Planck's constant) to 1e40: an
+  // `scope` held fixed) equals `target`. `now` is the value the input holds: the
+  // answer wanted is the one nearest to it, so the search starts there and works
+  // outwards (secant method, then a scan for a sign change on either side), and an
+  // answer of the other sign is given only when there is none of the same sign.
+  // Only then come fixed seed points and a log-spaced scan of all magnitudes. Every
+  // test is relative, because answers run from 1e-34 (Planck's constant) to 1e40: an
   // absolute tolerance accepted 0 for any of the small ones. Returns a finite
-  // number, or null when no value can be shown to be a solution.
-  function solveVar(expr, scope, key, target) {
+  // number, or null when no value can be shown to be a solution;
+  // solveVar.late then tells whether that is only because the time was up.
+  //
+  // A slow formula takes seconds, and the page must not stand still for them: given a `job`
+  // (solveJob()), the search throws PAUSE when its slice of time is used up. Called again with the
+  // same job it runs through the values already known at once and goes on from there (solveInSlices).
+  const SOLVE_MS = 3000, SLICE_MS = 50, PAUSE = {};
+  function solveJob() { const t = Date.now(); return { known: new Map(), near: t + SOLVE_MS / 3, first: t + SOLVE_MS * 2 / 3, until: t + SOLVE_MS, slice: Infinity }; }
+  async function solveInSlices(expr, scope, key, target, now, wanted) {
+    const job = solveJob();
+    for (;;) {
+      job.slice = Date.now() + SLICE_MS;
+      try { return solveVar(expr, scope, key, target, now, job); } catch (e) { if (e !== PAUSE) throw e; }
+      await new Promise((go) => setTimeout(go));
+      if (!wanted()) return null; // something else was typed meanwhile
+    }
+  }
+  function solveVar(expr, scope, key, target, now, job) {
     const ast = parseAST(expr);
-    const until = Date.now() + BUDGET_MS * 2;
+    job = job || solveJob();
+    const until = job.until;
+    const near = typeof now === 'number' && isFinite(now);
+    solveVar.late = false;
+    let limit = near ? job.first : until, short = false; // (the search from `now` must leave time for the others)
+    const known = job.known; // a slow formula is worked out once for each value tried
     const f = (x) => {
-      let v;
-      if (Date.now() > until) return NaN;
-      BUDGET.steps = 0; BUDGET.until = until;
+      let v = known.get(x);
+      if (v !== undefined) return v;
+      if (Date.now() > limit) { if (limit === until) solveVar.late = true; else short = true; return NaN; }
+      if (Date.now() > job.slice) throw PAUSE;
+      BUDGET.steps = 0; BUDGET.until = Math.min(until, Date.now() + BUDGET_MS);
       try { v = evalAST(ast, Object.assign({}, scope, { [key]: x })); } catch (e) { return NaN; } finally { BUDGET.until = 0; }
-      return (typeof v === 'number' && isFinite(v)) ? v - target : NaN;
+      v = (typeof v === 'number' && isFinite(v)) ? v - target : NaN;
+      known.set(x, v);
+      return v;
     };
     const genuine = (x) => {
       if (!isFinite(x)) return false;
@@ -1673,23 +2034,92 @@
         return target !== 0 && at <= 1e-9 * Math.abs(target) && ((a < 0 && c > 0) || (a > 0 && c < 0) || (at < Math.abs(a) && at < Math.abs(c)));
       });
     };
+    // The same equation turned over, 1/result = 1/target: a pole becomes an ordinary zero, so an
+    // answer close to one (1/(1 - p) = 100) is no longer hidden behind it.
+    const g = (x) => { const v = f(x); return v === 0 ? 0 : 1 / (v + target) - 1 / target; };
     const answer = (x) => (Math.abs(x) < 1e-7 && x !== 0 && f(0) === 0 && genuine(0) ? 0 : x);
-    for (const x0 of [1, 2, 0.5, 10, 100, -1, -10, -100, 0.1, -0.5, 1000, -1000]) {
-      let x1 = x0, x2 = x0 + (Math.abs(x0) > 1e-6 ? x0 * 1e-3 : 1e-3);
-      let f1 = f(x1);
-      if (!isFinite(f1)) continue;
+    const secant = (x0, h = f) => {
+      const goal = h === f ? target : 1 / target;
+      let x1 = x0, x2 = x0 + (x0 !== 0 ? x0 * 1e-3 : 1e-3);
+      let f1 = h(x1);
+      if (!isFinite(f1)) return null;
       for (let i = 0; i < 80; i++) {
-        const f2 = f(x2);
+        const f2 = h(x2);
         if (!isFinite(f2)) { x2 = (x2 + x1) / 2; continue; }
-        if (Math.abs(f2) <= 1e-13 * Math.abs(target) && genuine(x2)) return answer(x2);
+        if (Math.abs(f2) <= 1e-13 * Math.abs(goal) && genuine(x2)) return answer(x2);
         if (f2 === 0 || Math.abs(x2 - x1) <= 1e-15 * Math.abs(x2)) break;
         const denom = f2 - f1;
         if (denom === 0) break;
+        // as close as the rounding in the result lets it come
+        if (Math.abs(x2 - x1) <= 1e-9 * Math.abs(x2) && Math.abs(f2) >= Math.abs(f1) && genuine(x1)) return answer(x1);
         const xNext = x2 - f2 * (x2 - x1) / denom;
         if (!isFinite(xNext) || Math.abs(xNext) > 1e40) break;
         x1 = x2; f1 = f2; x2 = xNext;
       }
-      if (genuine(x2)) return answer(x2);
+      return genuine(x2) ? answer(x2) : null;
+    };
+    const crosses = (p, q) => (p < 0 && q > 0) || (p > 0 && q < 0);
+    const halve = (lo, hi, h = f) => {
+      let a = lo, b = hi, fa = h(a);
+      for (let i = 0; i < 200 && a !== b; i++) {
+        const m = (a + b) / 2;
+        if (m === a || m === b) break;
+        const fm = h(m);
+        if (!isFinite(fm)) break;
+        if (fm === 0) { a = b = m; break; }
+        if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
+      }
+      return [a, b];
+    };
+    // the solution between two points where the result lies on either side of the target. The sign
+    // also changes at a pole, and a solution may hide between a pole and the points beside it:
+    // then close in on the pole from both sides.
+    const between = (lo, hi) => {
+      const [a, b] = halve(lo, hi);
+      for (const x of a === b ? [a] : [a, b]) if (genuine(x)) return x;
+      for (const end of [lo, hi]) {
+        let x1 = end, f1 = f(end);
+        for (let d = (end - a) / 2; Math.abs(d) > 1e-13 * Math.abs(a) && Math.abs(d) > 1e-300; d /= 2) {
+          const x2 = a + d, f2 = f(x2);
+          if (!isFinite(f2)) break;
+          if (f2 === 0 && genuine(x2)) return x2;
+          if (crosses(f1, f2)) { const [p, q] = halve(x1, x2); for (const x of p === q ? [p] : [p, q]) if (genuine(x)) return x; }
+          x1 = x2; f1 = f2;
+        }
+      }
+      return null;
+    };
+    // both ends on the same side of the target, but the result has changed sign: it went through 0
+    // or through a pole, and on the way to a pole it may have met the target
+    const flips = (p, q) => target !== 0 && (p + target > 0) !== (q + target > 0) && (p > 0) === (q > 0);
+    const beyond = (lo, hi) => { for (const x of halve(lo, hi, g)) if (genuine(x)) return x; return null; };
+    let other = null; // a solution whose sign is not that of `now`
+    const fits = (x) => { if (x === null) return false; if (!near || now === 0 || x === 0 || (x > 0) === (now > 0)) return true; if (other === null) other = x; return false; };
+    if (near) {
+      if (Math.abs(f(now)) <= 1e-13 * Math.abs(target) && genuine(now)) return now;
+      const quick = secant(now);
+      if (quick !== null && now !== 0 && quick / now > 0.5 && quick / now < 2) return quick;
+      // outwards on both sides, by steps that grow from 0.1 % to a factor of 2
+      const at = now === 0 ? (s, side) => side * 1e-6 * (Math.exp(s) - 1) : (s, side) => now * Math.exp(side * s);
+      const ends = [1, -1].map((side) => ({ side, x: now, v: f(now), done: false }));
+      // (a slow formula leaves time for the searches below)
+      for (let s = 1e-3; s < 30 && Date.now() < job.near; s += Math.min(0.35 * s, 0.7)) {
+        for (const e of ends) {
+          if (e.done) continue;
+          const x = at(s, e.side), v = f(x);
+          if (v === 0 && genuine(x)) return x;
+          const y = crosses(e.v, v) ? between(e.x, x) : flips(e.v, v) ? beyond(e.x, x) : null;
+          if (y !== null) return answer(y);
+          e.x = x; e.v = v;
+        }
+      }
+      if (fits(quick)) return quick;
+      if (target !== 0) { const x = secant(now, g); if (fits(x)) return x; }
+      limit = until;
+    }
+    for (const x0 of [1, 2, 0.5, 10, 100, -1, -10, -100, 0.1, -0.5, 1000, -1000]) {
+      const x = secant(x0);
+      if (fits(x)) return x;
     }
     // nothing found by iteration: look for sign changes across the orders of magnitude
     const grid = [0];
@@ -1699,24 +2129,17 @@
     const spans = [];
     for (let i = 0; i < grid.length; i++) {
       if (values[i] === 0) spans.push([grid[i], grid[i]]);
-      else if (i && values[i] * values[i - 1] !== 0 && (values[i] > 0 ? values[i - 1] < 0 : values[i] < 0 && values[i - 1] > 0)) spans.push([grid[i - 1], grid[i]]);
+      else if (i && crosses(values[i - 1], values[i])) spans.push([grid[i - 1], grid[i]]);
     }
     // positive answers first, then those nearest 1 in size
     const rank = (s) => (s[1] <= 0 ? 1000 : 0) + Math.abs(Math.log10(Math.abs(s[1] || s[0]) || 1e-99));
     spans.sort((p, q) => rank(p) - rank(q));
     for (const [lo, hi] of spans) {
-      let a = lo, b = hi, fa = f(a);
-      for (let i = 0; i < 200 && a !== b; i++) {
-        const m = (a + b) / 2;
-        if (m === a || m === b) break;
-        const fm = f(m);
-        if (!isFinite(fm)) break;
-        if (fm === 0) { a = b = m; break; }
-        if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
-      }
-      for (const x of a === b ? [a] : [a, b]) if (genuine(x)) return x;
+      const x = lo === hi ? (genuine(lo) ? lo : null) : between(lo, hi);
+      if (fits(x)) return x;
     }
-    return null;
+    solveVar.late = other === null && (solveVar.late || short);
+    return other;
   }
 
   function fmtV(v) { if (!isFinite(v)) return String(v); const nn = Number(v.toPrecision(12)); return String(nn); }
@@ -2197,73 +2620,78 @@ const _hoisted_56 = {
 const _hoisted_57 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
 const _hoisted_58 = {
   key: 1,
+  class: "fb-req",
+  role: "status"
+}
+const _hoisted_59 = {
+  key: 2,
   class: "err-msg"
 }
-const _hoisted_59 = ["onClick"]
-const _hoisted_60 = /*#__PURE__*/_createElementVNode("span", { class: "fb-req" }, "=", -1 /* HOISTED */)
-const _hoisted_61 = { class: "fb-rvalue" }
-const _hoisted_62 = {
+const _hoisted_60 = ["onClick"]
+const _hoisted_61 = /*#__PURE__*/_createElementVNode("span", { class: "fb-req" }, "=", -1 /* HOISTED */)
+const _hoisted_62 = { class: "fb-rvalue" }
+const _hoisted_63 = {
   key: 0,
   class: "fb-runit"
 }
-const _hoisted_63 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_64 = ["onClick", "title"]
-const _hoisted_65 = ["onClick"]
-const _hoisted_66 = {
+const _hoisted_64 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_65 = ["onClick", "title"]
+const _hoisted_66 = ["onClick"]
+const _hoisted_67 = {
   key: 3,
   class: "fb-notes"
 }
-const _hoisted_67 = ["title"]
-const _hoisted_68 = { class: "fb-side-sec" }
-const _hoisted_69 = { class: "fb-side-h" }
-const _hoisted_70 = { class: "fb-side-sub" }
-const _hoisted_71 = { class: "fb-steps" }
-const _hoisted_72 = {
+const _hoisted_68 = ["title"]
+const _hoisted_69 = { class: "fb-side-sec" }
+const _hoisted_70 = { class: "fb-side-h" }
+const _hoisted_71 = { class: "fb-side-sub" }
+const _hoisted_72 = { class: "fb-steps" }
+const _hoisted_73 = {
   key: 0,
   class: "fb-step-op"
 }
-const _hoisted_73 = ["innerHTML"]
-const _hoisted_74 = {
+const _hoisted_74 = ["innerHTML"]
+const _hoisted_75 = {
   key: 0,
   class: "fb-step-final"
 }
-const _hoisted_75 = { key: 0 }
-const _hoisted_76 = {
+const _hoisted_76 = { key: 0 }
+const _hoisted_77 = {
   key: 1,
   class: "err-msg"
 }
-const _hoisted_77 = {
+const _hoisted_78 = {
   key: 2,
   class: "empty-hint sm"
 }
-const _hoisted_78 = { class: "fb-side-sec" }
-const _hoisted_79 = { class: "fb-side-h" }
-const _hoisted_80 = {
+const _hoisted_79 = { class: "fb-side-sec" }
+const _hoisted_80 = { class: "fb-side-h" }
+const _hoisted_81 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_81 = { class: "fb-hist" }
-const _hoisted_82 = ["onClick", "title"]
-const _hoisted_83 = { class: "fb-hist-in" }
-const _hoisted_84 = { class: "fb-hist-out" }
-const _hoisted_85 = { key: 0 }
-const _hoisted_86 = { class: "fb-hist-time" }
-const _hoisted_87 = ["onClick", "title"]
+const _hoisted_82 = { class: "fb-hist" }
+const _hoisted_83 = ["onClick", "title"]
+const _hoisted_84 = { class: "fb-hist-in" }
+const _hoisted_85 = { class: "fb-hist-out" }
+const _hoisted_86 = { key: 0 }
+const _hoisted_87 = { class: "fb-hist-time" }
 const _hoisted_88 = ["onClick", "title"]
-const _hoisted_89 = ["onClick"]
-const _hoisted_90 = {
+const _hoisted_89 = ["onClick", "title"]
+const _hoisted_90 = ["onClick"]
+const _hoisted_91 = {
   key: 0,
   class: "fb-aibar"
 }
-const _hoisted_91 = ["title"]
-const _hoisted_92 = { class: "lb" }
-const _hoisted_93 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-valuetext", "title", "aria-label"]
-const _hoisted_94 = { class: "fb-ai-head" }
-const _hoisted_95 = { class: "ttl" }
-const _hoisted_96 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_97 = ["title"]
-const _hoisted_98 = ["disabled", "title", "aria-label"]
-const _hoisted_99 = /*#__PURE__*/_createElementVNode("svg", {
+const _hoisted_92 = ["title"]
+const _hoisted_93 = { class: "lb" }
+const _hoisted_94 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-valuetext", "title", "aria-label"]
+const _hoisted_95 = { class: "fb-ai-head" }
+const _hoisted_96 = { class: "ttl" }
+const _hoisted_97 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_98 = ["title"]
+const _hoisted_99 = ["disabled", "title", "aria-label"]
+const _hoisted_100 = /*#__PURE__*/_createElementVNode("svg", {
   viewBox: "0 0 16 16",
   width: "16",
   height: "16",
@@ -2277,11 +2705,11 @@ const _hoisted_99 = /*#__PURE__*/_createElementVNode("svg", {
   /*#__PURE__*/_createElementVNode("path", { d: "M3 2.5h8l2 2v8.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5z" }),
   /*#__PURE__*/_createElementVNode("path", { d: "M5.5 2.5v3h5v-3M5 13.5v-4h6v4" })
 ], -1 /* HOISTED */)
-const _hoisted_100 = [
-  _hoisted_99
+const _hoisted_101 = [
+  _hoisted_100
 ]
-const _hoisted_101 = ["disabled", "title", "aria-label"]
-const _hoisted_102 = /*#__PURE__*/_createElementVNode("svg", {
+const _hoisted_102 = ["disabled", "title", "aria-label"]
+const _hoisted_103 = /*#__PURE__*/_createElementVNode("svg", {
   viewBox: "0 0 16 16",
   width: "16",
   height: "16",
@@ -2295,520 +2723,526 @@ const _hoisted_102 = /*#__PURE__*/_createElementVNode("svg", {
   /*#__PURE__*/_createElementVNode("path", { d: "M3 3.5h10M3 6.5h10M3 9.5h6M3 12.5h4" }),
   /*#__PURE__*/_createElementVNode("path", { d: "M11.5 10v4M9.5 12l2 2 2-2" })
 ], -1 /* HOISTED */)
-const _hoisted_103 = [
-  _hoisted_102
+const _hoisted_104 = [
+  _hoisted_103
 ]
-const _hoisted_104 = ["disabled", "title", "aria-label"]
-const _hoisted_105 = { class: "lb" }
-const _hoisted_106 = ["title"]
-const _hoisted_107 = {
+const _hoisted_105 = ["disabled", "title", "aria-label"]
+const _hoisted_106 = { class: "lb" }
+const _hoisted_107 = ["title"]
+const _hoisted_108 = {
   class: "fb-ai-msgs",
   ref: "aiMsgs"
 }
-const _hoisted_108 = {
+const _hoisted_109 = {
   key: 0,
   class: "fb-ai-hint"
 }
-const _hoisted_109 = {
+const _hoisted_110 = {
   key: 1,
   class: "fb-ai-hint"
 }
-const _hoisted_110 = { class: "fb-ai-bubble" }
-const _hoisted_111 = {
+const _hoisted_111 = { class: "fb-ai-bubble" }
+const _hoisted_112 = {
   key: 0,
   class: "fb-ai-imgs"
 }
-const _hoisted_112 = ["src", "alt", "title"]
-const _hoisted_113 = {
+const _hoisted_113 = ["src", "alt", "title"]
+const _hoisted_114 = {
   key: 1,
   class: "fb-ai-acts"
 }
-const _hoisted_114 = { class: "fb-ai-acts-h" }
-const _hoisted_115 = { class: "mk" }
-const _hoisted_116 = {
+const _hoisted_115 = { class: "fb-ai-acts-h" }
+const _hoisted_116 = { class: "mk" }
+const _hoisted_117 = {
   key: 0,
   class: "ng-t"
 }
-const _hoisted_117 = ["title", "aria-label", "onClick"]
-const _hoisted_118 = {
+const _hoisted_118 = ["title", "aria-label", "onClick"]
+const _hoisted_119 = {
   key: 0,
   class: "fb-ai-copied",
   role: "status"
 }
-const _hoisted_119 = {
+const _hoisted_120 = {
   key: 2,
   class: "fb-ai-msg is-bot"
 }
-const _hoisted_120 = { class: "fb-ai-bubble is-busy" }
-const _hoisted_121 = {
+const _hoisted_121 = { class: "fb-ai-bubble is-busy" }
+const _hoisted_122 = {
   key: 3,
   class: "fb-ai-err"
 }
-const _hoisted_122 = {
-  key: 4,
-  class: "fb-ai-note",
-  role: "status"
-}
 const _hoisted_123 = {
-  key: 5,
+  key: 4,
   class: "fb-ai-note",
   role: "status"
 }
 const _hoisted_124 = {
+  key: 5,
+  class: "fb-ai-note",
+  role: "status"
+}
+const _hoisted_125 = {
   key: 6,
   class: "fb-ai-saved",
   role: "status"
 }
-const _hoisted_125 = ["href"]
-const _hoisted_126 = { class: "fb-ai-foot" }
-const _hoisted_127 = {
+const _hoisted_126 = ["href"]
+const _hoisted_127 = { class: "fb-ai-foot" }
+const _hoisted_128 = {
   key: 0,
   class: "fb-ai-att"
 }
-const _hoisted_128 = ["src", "alt", "title"]
-const _hoisted_129 = ["title", "aria-label", "onClick"]
-const _hoisted_130 = {
+const _hoisted_129 = ["src", "alt", "title"]
+const _hoisted_130 = ["title", "aria-label", "onClick"]
+const _hoisted_131 = {
   key: 0,
   class: "fb-ai-attnote",
   role: "alert"
 }
-const _hoisted_131 = ["placeholder", "disabled"]
-const _hoisted_132 = ["disabled"]
-const _hoisted_133 = { class: "hd" }
-const _hoisted_134 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_132 = ["placeholder", "disabled"]
+const _hoisted_133 = ["disabled"]
+const _hoisted_134 = { class: "hd" }
 const _hoisted_135 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_136 = { class: "hd" }
-const _hoisted_137 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_138 = ["disabled"]
-const _hoisted_139 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+X", -1 /* HOISTED */)
-const _hoisted_140 = ["disabled"]
-const _hoisted_141 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+C", -1 /* HOISTED */)
-const _hoisted_142 = ["disabled"]
-const _hoisted_143 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+V", -1 /* HOISTED */)
-const _hoisted_144 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_145 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+A", -1 /* HOISTED */)
-const _hoisted_146 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_147 = {
+const _hoisted_136 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_137 = { class: "hd" }
+const _hoisted_138 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_139 = ["disabled"]
+const _hoisted_140 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+X", -1 /* HOISTED */)
+const _hoisted_141 = ["disabled"]
+const _hoisted_142 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+C", -1 /* HOISTED */)
+const _hoisted_143 = ["disabled"]
+const _hoisted_144 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+V", -1 /* HOISTED */)
+const _hoisted_145 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_146 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "Ctrl+A", -1 /* HOISTED */)
+const _hoisted_147 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_148 = {
   key: 3,
   class: "modal-mask"
 }
-const _hoisted_148 = { class: "modal" }
-const _hoisted_149 = { class: "modal-head" }
-const _hoisted_150 = { class: "modal-body settings-body" }
-const _hoisted_151 = { class: "field" }
+const _hoisted_149 = { class: "modal" }
+const _hoisted_150 = { class: "modal-head" }
+const _hoisted_151 = { class: "modal-body settings-body" }
 const _hoisted_152 = { class: "field" }
-const _hoisted_153 = ["placeholder"]
-const _hoisted_154 = { class: "field-row" }
-const _hoisted_155 = { class: "field" }
+const _hoisted_153 = { class: "field" }
+const _hoisted_154 = ["placeholder"]
+const _hoisted_155 = { class: "field-row" }
 const _hoisted_156 = { class: "field" }
-const _hoisted_157 = { class: "iconpick-head" }
-const _hoisted_158 = ["title"]
-const _hoisted_159 = ["placeholder"]
+const _hoisted_157 = { class: "field" }
+const _hoisted_158 = { class: "iconpick-head" }
+const _hoisted_159 = ["title"]
 const _hoisted_160 = ["placeholder"]
-const _hoisted_161 = { class: "emoji-tabs" }
-const _hoisted_162 = ["title", "onClick"]
-const _hoisted_163 = { class: "emoji-palette" }
-const _hoisted_164 = { class: "emoji-cat" }
-const _hoisted_165 = {
+const _hoisted_161 = ["placeholder"]
+const _hoisted_162 = { class: "emoji-tabs" }
+const _hoisted_163 = ["title", "onClick"]
+const _hoisted_164 = { class: "emoji-palette" }
+const _hoisted_165 = { class: "emoji-cat" }
+const _hoisted_166 = {
   key: 0,
   class: "emoji-none"
 }
-const _hoisted_166 = {
+const _hoisted_167 = {
   key: 1,
   class: "emoji-none"
 }
-const _hoisted_167 = { class: "emoji-grid" }
-const _hoisted_168 = ["onClick", "title"]
-const _hoisted_169 = ["aria-expanded"]
-const _hoisted_170 = { class: "share-toggle-label" }
-const _hoisted_171 = { class: "share-hint" }
-const _hoisted_172 = { class: "share-caret" }
-const _hoisted_173 = {
+const _hoisted_168 = { class: "emoji-grid" }
+const _hoisted_169 = ["onClick", "title"]
+const _hoisted_170 = ["aria-expanded"]
+const _hoisted_171 = { class: "share-toggle-label" }
+const _hoisted_172 = { class: "share-hint" }
+const _hoisted_173 = { class: "share-caret" }
+const _hoisted_174 = {
   key: 0,
   class: "share-hint-text"
 }
-const _hoisted_174 = {
+const _hoisted_175 = {
   key: 0,
   class: "share-count"
 }
-const _hoisted_175 = { class: "share-body" }
-const _hoisted_176 = {
+const _hoisted_176 = { class: "share-body" }
+const _hoisted_177 = {
   key: 0,
   class: "share-list"
 }
-const _hoisted_177 = { class: "share-user" }
-const _hoisted_178 = ["value", "onChange"]
-const _hoisted_179 = { value: "view" }
-const _hoisted_180 = { value: "edit" }
-const _hoisted_181 = { value: "delete" }
-const _hoisted_182 = ["onClick", "title"]
-const _hoisted_183 = { class: "share-add" }
-const _hoisted_184 = { class: "share-top" }
-const _hoisted_185 = {
+const _hoisted_178 = { class: "share-user" }
+const _hoisted_179 = ["value", "onChange"]
+const _hoisted_180 = { value: "view" }
+const _hoisted_181 = { value: "edit" }
+const _hoisted_182 = { value: "delete" }
+const _hoisted_183 = ["onClick", "title"]
+const _hoisted_184 = { class: "share-add" }
+const _hoisted_185 = { class: "share-top" }
+const _hoisted_186 = {
   key: 0,
   class: "share-search"
 }
-const _hoisted_186 = ["placeholder"]
-const _hoisted_187 = {
+const _hoisted_187 = ["placeholder"]
+const _hoisted_188 = {
   key: 0,
   class: "share-results"
 }
-const _hoisted_188 = ["onClick"]
-const _hoisted_189 = { class: "muted" }
-const _hoisted_190 = {
+const _hoisted_189 = ["onClick"]
+const _hoisted_190 = { class: "muted" }
+const _hoisted_191 = {
   key: 1,
   class: "share-picked"
 }
-const _hoisted_191 = { class: "share-user" }
-const _hoisted_192 = { class: "muted" }
-const _hoisted_193 = ["title"]
-const _hoisted_194 = { class: "perm-label" }
-const _hoisted_195 = /*#__PURE__*/_createElementVNode("span", {
+const _hoisted_192 = { class: "share-user" }
+const _hoisted_193 = { class: "muted" }
+const _hoisted_194 = ["title"]
+const _hoisted_195 = { class: "perm-label" }
+const _hoisted_196 = /*#__PURE__*/_createElementVNode("span", {
   class: "perm-arrow",
   "aria-hidden": "true"
 }, "⌄", -1 /* HOISTED */)
-const _hoisted_196 = ["onClick"]
-const _hoisted_197 = {
+const _hoisted_197 = ["onClick"]
+const _hoisted_198 = {
   key: 0,
   class: "share-err"
 }
-const _hoisted_198 = ["disabled"]
-const _hoisted_199 = {
+const _hoisted_199 = ["disabled"]
+const _hoisted_200 = {
   key: 1,
   class: "field"
 }
-const _hoisted_200 = { class: "field-hint" }
-const _hoisted_201 = { class: "modal-foot" }
-const _hoisted_202 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_203 = {
+const _hoisted_201 = { class: "field-hint" }
+const _hoisted_202 = { class: "modal-foot" }
+const _hoisted_203 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_204 = {
   key: 4,
   class: "modal-mask"
 }
-const _hoisted_204 = { class: "modal wide" }
-const _hoisted_205 = { class: "modal-head" }
-const _hoisted_206 = { class: "modal-body" }
-const _hoisted_207 = { class: "field" }
-const _hoisted_208 = ["placeholder"]
-const _hoisted_209 = { class: "field" }
-const _hoisted_210 = { class: "fb-md-tabs" }
-const _hoisted_211 = ["placeholder"]
-const _hoisted_212 = ["innerHTML"]
-const _hoisted_213 = { class: "field" }
-const _hoisted_214 = { class: "fb-expr-hint" }
-const _hoisted_215 = { class: "fb-pad" }
-const _hoisted_216 = ["onClick"]
-const _hoisted_217 = {
+const _hoisted_205 = { class: "modal wide" }
+const _hoisted_206 = { class: "modal-head" }
+const _hoisted_207 = { class: "modal-body" }
+const _hoisted_208 = { class: "field" }
+const _hoisted_209 = ["placeholder"]
+const _hoisted_210 = { class: "field" }
+const _hoisted_211 = { class: "fb-md-tabs" }
+const _hoisted_212 = ["placeholder"]
+const _hoisted_213 = ["innerHTML"]
+const _hoisted_214 = { class: "field" }
+const _hoisted_215 = { class: "fb-expr-hint" }
+const _hoisted_216 = { class: "fb-pad" }
+const _hoisted_217 = ["onClick"]
+const _hoisted_218 = {
   key: 0,
   class: "fb-pad-row fb-pad-vars"
 }
-const _hoisted_218 = { class: "fb-pad-tag" }
-const _hoisted_219 = ["onClick"]
-const _hoisted_220 = ["innerHTML"]
-const _hoisted_221 = { class: "fb-funcs" }
-const _hoisted_222 = {
+const _hoisted_219 = { class: "fb-pad-tag" }
+const _hoisted_220 = ["onClick"]
+const _hoisted_221 = ["innerHTML"]
+const _hoisted_222 = { class: "fb-funcs" }
+const _hoisted_223 = {
   key: 0,
   class: "fb-funcs-panel"
 }
-const _hoisted_223 = ["placeholder"]
-const _hoisted_224 = { class: "fb-funcs-title" }
-const _hoisted_225 = ["onClick", "title"]
-const _hoisted_226 = {
+const _hoisted_224 = ["placeholder"]
+const _hoisted_225 = { class: "fb-funcs-title" }
+const _hoisted_226 = ["onClick", "title"]
+const _hoisted_227 = {
   key: 0,
   class: "field"
 }
-const _hoisted_227 = { class: "err-msg" }
-const _hoisted_228 = { class: "field" }
-const _hoisted_229 = ["onUpdate:modelValue", "placeholder"]
+const _hoisted_228 = { class: "err-msg" }
+const _hoisted_229 = { class: "field" }
 const _hoisted_230 = ["onUpdate:modelValue", "placeholder"]
 const _hoisted_231 = ["onUpdate:modelValue", "placeholder"]
-const _hoisted_232 = ["onUpdate:modelValue", "title"]
-const _hoisted_233 = { value: "" }
-const _hoisted_234 = { value: "list" }
-const _hoisted_235 = { value: "matrix" }
-const _hoisted_236 = { value: "complex" }
-const _hoisted_237 = ["type", "onUpdate:modelValue", "placeholder"]
-const _hoisted_238 = ["onClick"]
-const _hoisted_239 = { class: "field frow" }
-const _hoisted_240 = { class: "field" }
-const _hoisted_241 = { class: "modal-foot" }
-const _hoisted_242 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_243 = { class: "modal" }
-const _hoisted_244 = { class: "modal-head" }
-const _hoisted_245 = { class: "modal-body" }
-const _hoisted_246 = {
+const _hoisted_232 = ["onUpdate:modelValue", "placeholder"]
+const _hoisted_233 = ["onUpdate:modelValue", "title"]
+const _hoisted_234 = { value: "" }
+const _hoisted_235 = { value: "list" }
+const _hoisted_236 = { value: "matrix" }
+const _hoisted_237 = { value: "complex" }
+const _hoisted_238 = ["type", "onUpdate:modelValue", "placeholder"]
+const _hoisted_239 = ["onClick"]
+const _hoisted_240 = { class: "field frow" }
+const _hoisted_241 = { class: "field" }
+const _hoisted_242 = {
+  key: 0,
+  role: "alert",
+  style: {"padding":"10px 18px 0"}
+}
+const _hoisted_243 = { class: "err-msg" }
+const _hoisted_244 = { class: "modal-foot" }
+const _hoisted_245 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_246 = { class: "modal" }
+const _hoisted_247 = { class: "modal-head" }
+const _hoisted_248 = { class: "modal-body" }
+const _hoisted_249 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_247 = {
+const _hoisted_250 = {
   key: 1,
   style: {"list-style":"none","margin":"0","padding":"0"}
 }
-const _hoisted_248 = {
+const _hoisted_251 = {
   class: "mono",
   style: {"color":"var(--muted)"}
 }
-const _hoisted_249 = { style: {"flex":"1","font-size":"13px"} }
-const _hoisted_250 = { style: {"font-size":"12px","color":"var(--muted)"} }
-const _hoisted_251 = ["onClick"]
-const _hoisted_252 = {
+const _hoisted_252 = { style: {"flex":"1","font-size":"13px"} }
+const _hoisted_253 = { style: {"font-size":"12px","color":"var(--muted)"} }
+const _hoisted_254 = ["onClick"]
+const _hoisted_255 = {
   class: "field-hint",
   style: {"margin-top":"10px"}
 }
-const _hoisted_253 = { class: "modal-foot" }
-const _hoisted_254 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_255 = { class: "modal wide" }
-const _hoisted_256 = { class: "modal-head" }
-const _hoisted_257 = { class: "modal-body" }
-const _hoisted_258 = { class: "empty-hint sm" }
-const _hoisted_259 = { class: "tpl-search" }
-const _hoisted_260 = /*#__PURE__*/_createElementVNode("span", { class: "tpl-search-ic" }, "🔍", -1 /* HOISTED */)
-const _hoisted_261 = ["placeholder"]
-const _hoisted_262 = ["title"]
-const _hoisted_263 = { class: "tpl-search-count" }
-const _hoisted_264 = {
+const _hoisted_256 = { class: "modal-foot" }
+const _hoisted_257 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_258 = { class: "modal wide" }
+const _hoisted_259 = { class: "modal-head" }
+const _hoisted_260 = { class: "modal-body" }
+const _hoisted_261 = { class: "empty-hint sm" }
+const _hoisted_262 = { class: "tpl-search" }
+const _hoisted_263 = /*#__PURE__*/_createElementVNode("span", { class: "tpl-search-ic" }, "🔍", -1 /* HOISTED */)
+const _hoisted_264 = ["placeholder"]
+const _hoisted_265 = ["title"]
+const _hoisted_266 = { class: "tpl-search-count" }
+const _hoisted_267 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_265 = {
+const _hoisted_268 = {
   key: 1,
   class: "empty-hint sm"
 }
-const _hoisted_266 = { class: "tpl-groups" }
-const _hoisted_267 = { class: "tpl-top-h" }
-const _hoisted_268 = { class: "tpl-top-ic" }
-const _hoisted_269 = { class: "tpl-group-n" }
-const _hoisted_270 = ["onClick", "aria-expanded"]
-const _hoisted_271 = /*#__PURE__*/_createElementVNode("span", { class: "tpl-group-caret" }, "▶", -1 /* HOISTED */)
-const _hoisted_272 = { class: "tpl-group-ic" }
-const _hoisted_273 = { class: "tpl-group-title" }
-const _hoisted_274 = { class: "tpl-group-n" }
-const _hoisted_275 = {
+const _hoisted_269 = { class: "tpl-groups" }
+const _hoisted_270 = { class: "tpl-top-h" }
+const _hoisted_271 = { class: "tpl-top-ic" }
+const _hoisted_272 = { class: "tpl-group-n" }
+const _hoisted_273 = ["onClick", "aria-expanded"]
+const _hoisted_274 = /*#__PURE__*/_createElementVNode("span", { class: "tpl-group-caret" }, "▶", -1 /* HOISTED */)
+const _hoisted_275 = { class: "tpl-group-ic" }
+const _hoisted_276 = { class: "tpl-group-title" }
+const _hoisted_277 = { class: "tpl-group-n" }
+const _hoisted_278 = {
   key: 0,
   class: "tpl-grid"
 }
-const _hoisted_276 = {
+const _hoisted_279 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_277 = { class: "tpl-card-h" }
-const _hoisted_278 = ["onClick", "title", "aria-label"]
-const _hoisted_279 = { class: "tpl-name" }
-const _hoisted_280 = ["title"]
-const _hoisted_281 = ["innerHTML"]
-const _hoisted_282 = ["innerHTML"]
-const _hoisted_283 = { class: "modal-foot" }
-const _hoisted_284 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_285 = {
+const _hoisted_280 = { class: "tpl-card-h" }
+const _hoisted_281 = ["onClick", "title", "aria-label"]
+const _hoisted_282 = { class: "tpl-name" }
+const _hoisted_283 = ["title"]
+const _hoisted_284 = ["innerHTML"]
+const _hoisted_285 = ["innerHTML"]
+const _hoisted_286 = { class: "modal-foot" }
+const _hoisted_287 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_288 = {
   key: 7,
   class: "modal-mask"
 }
-const _hoisted_286 = { class: "modal wide fb-tplset" }
-const _hoisted_287 = { class: "modal-head" }
-const _hoisted_288 = ["title"]
-const _hoisted_289 = { class: "modal-body" }
-const _hoisted_290 = { class: "empty-hint sm" }
-const _hoisted_291 = { class: "fb-tplset-bar" }
-const _hoisted_292 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_293 = {
+const _hoisted_289 = { class: "modal wide fb-tplset" }
+const _hoisted_290 = { class: "modal-head" }
+const _hoisted_291 = ["title"]
+const _hoisted_292 = { class: "modal-body" }
+const _hoisted_293 = { class: "empty-hint sm" }
+const _hoisted_294 = { class: "fb-tplset-bar" }
+const _hoisted_295 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_296 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_294 = {
+const _hoisted_297 = {
   key: 1,
   class: "fb-tplset-tree"
 }
-const _hoisted_295 = { class: "fb-tplset-row lvl0" }
-const _hoisted_296 = ["onClick"]
-const _hoisted_297 = ["checked", ".indeterminate", "onChange"]
-const _hoisted_298 = { class: "fb-tplset-n" }
-const _hoisted_299 = { class: "fb-tplset-row lvl1" }
-const _hoisted_300 = ["onClick"]
-const _hoisted_301 = ["checked", ".indeterminate", "onChange"]
-const _hoisted_302 = { class: "fb-tplset-n" }
-const _hoisted_303 = {
+const _hoisted_298 = { class: "fb-tplset-row lvl0" }
+const _hoisted_299 = ["onClick"]
+const _hoisted_300 = ["checked", ".indeterminate", "onChange"]
+const _hoisted_301 = { class: "fb-tplset-n" }
+const _hoisted_302 = { class: "fb-tplset-row lvl1" }
+const _hoisted_303 = ["onClick"]
+const _hoisted_304 = ["checked", ".indeterminate", "onChange"]
+const _hoisted_305 = { class: "fb-tplset-n" }
+const _hoisted_306 = {
   key: 0,
   class: "fb-tplset-items"
 }
-const _hoisted_304 = ["checked", "onChange"]
-const _hoisted_305 = { class: "modal-foot" }
-const _hoisted_306 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_307 = {
+const _hoisted_307 = ["checked", "onChange"]
+const _hoisted_308 = { class: "modal-foot" }
+const _hoisted_309 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_310 = {
   key: 8,
   class: "modal-mask"
 }
-const _hoisted_308 = { class: "modal" }
-const _hoisted_309 = { class: "modal-head set-head" }
-const _hoisted_310 = /*#__PURE__*/_createElementVNode("span", { class: "ic big" }, "⚙", -1 /* HOISTED */)
-const _hoisted_311 = { class: "dim" }
-const _hoisted_312 = ["title", "aria-label"]
-const _hoisted_313 = /*#__PURE__*/_createElementVNode("svg", { viewBox: "0 0 24 24" }, [
+const _hoisted_311 = { class: "modal" }
+const _hoisted_312 = { class: "modal-head set-head" }
+const _hoisted_313 = /*#__PURE__*/_createElementVNode("span", { class: "ic big" }, "⚙", -1 /* HOISTED */)
+const _hoisted_314 = { class: "dim" }
+const _hoisted_315 = ["title", "aria-label"]
+const _hoisted_316 = /*#__PURE__*/_createElementVNode("svg", { viewBox: "0 0 24 24" }, [
   /*#__PURE__*/_createElementVNode("path", { d: "M18 6L6 18" }),
   /*#__PURE__*/_createElementVNode("path", { d: "M6 6l12 12" })
 ], -1 /* HOISTED */)
-const _hoisted_314 = [
-  _hoisted_313
+const _hoisted_317 = [
+  _hoisted_316
 ]
-const _hoisted_315 = { class: "modal-body settings-body" }
-const _hoisted_316 = {
+const _hoisted_318 = { class: "modal-body settings-body" }
+const _hoisted_319 = {
   class: "set-tabs",
   role: "tablist"
 }
-const _hoisted_317 = ["aria-selected", "title", "onClick"]
-const _hoisted_318 = { class: "ic" }
-const _hoisted_319 = { class: "set-group" }
-const _hoisted_320 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🎨", -1 /* HOISTED */)
-const _hoisted_321 = { class: "theme-picks" }
-const _hoisted_322 = ["onClick"]
-const _hoisted_323 = /*#__PURE__*/_createElementVNode("i", { class: "bar" }, null, -1 /* HOISTED */)
-const _hoisted_324 = /*#__PURE__*/_createElementVNode("i", { class: "line" }, null, -1 /* HOISTED */)
-const _hoisted_325 = /*#__PURE__*/_createElementVNode("i", { class: "line short" }, null, -1 /* HOISTED */)
-const _hoisted_326 = [
-  _hoisted_323,
-  _hoisted_324,
-  _hoisted_325
+const _hoisted_320 = ["aria-selected", "title", "onClick"]
+const _hoisted_321 = { class: "ic" }
+const _hoisted_322 = { class: "set-group" }
+const _hoisted_323 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🎨", -1 /* HOISTED */)
+const _hoisted_324 = { class: "theme-picks" }
+const _hoisted_325 = ["onClick"]
+const _hoisted_326 = /*#__PURE__*/_createElementVNode("i", { class: "bar" }, null, -1 /* HOISTED */)
+const _hoisted_327 = /*#__PURE__*/_createElementVNode("i", { class: "line" }, null, -1 /* HOISTED */)
+const _hoisted_328 = /*#__PURE__*/_createElementVNode("i", { class: "line short" }, null, -1 /* HOISTED */)
+const _hoisted_329 = [
+  _hoisted_326,
+  _hoisted_327,
+  _hoisted_328
 ]
-const _hoisted_327 = { class: "dim" }
-const _hoisted_328 = {
+const _hoisted_330 = { class: "dim" }
+const _hoisted_331 = {
   key: 0,
   class: "tick"
 }
-const _hoisted_329 = { class: "dim tiny" }
-const _hoisted_330 = { class: "fl" }
-const _hoisted_331 = { value: "auto" }
-const _hoisted_332 = ["value"]
-const _hoisted_333 = { class: "dim tiny" }
-const _hoisted_334 = { class: "dim tiny" }
-const _hoisted_335 = { class: "fl" }
-const _hoisted_336 = { class: "ai-widthbox" }
-const _hoisted_337 = ["min", "max", "aria-label"]
-const _hoisted_338 = ["aria-label"]
-const _hoisted_339 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
-const _hoisted_340 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
-const _hoisted_341 = [
-  _hoisted_339,
-  _hoisted_340
+const _hoisted_332 = { class: "dim tiny" }
+const _hoisted_333 = { class: "fl" }
+const _hoisted_334 = { value: "auto" }
+const _hoisted_335 = ["value"]
+const _hoisted_336 = { class: "dim tiny" }
+const _hoisted_337 = { class: "dim tiny" }
+const _hoisted_338 = { class: "fl" }
+const _hoisted_339 = { class: "ai-widthbox" }
+const _hoisted_340 = ["min", "max", "aria-label"]
+const _hoisted_341 = ["aria-label"]
+const _hoisted_342 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
+const _hoisted_343 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
+const _hoisted_344 = [
+  _hoisted_342,
+  _hoisted_343
 ]
-const _hoisted_342 = { class: "dim tiny" }
-const _hoisted_343 = { class: "set-group" }
-const _hoisted_344 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🧮", -1 /* HOISTED */)
-const _hoisted_345 = { class: "fl-row range" }
-const _hoisted_346 = ["aria-label"]
-const _hoisted_347 = { class: "pct" }
-const _hoisted_348 = { class: "dim tiny" }
-const _hoisted_349 = { class: "dim tiny" }
-const _hoisted_350 = { class: "fl-row inline" }
-const _hoisted_351 = { class: "dim" }
-const _hoisted_352 = ["aria-label"]
-const _hoisted_353 = { class: "dim" }
-const _hoisted_354 = { class: "fl-row inline" }
-const _hoisted_355 = { class: "dim" }
-const _hoisted_356 = ["aria-label"]
-const _hoisted_357 = { value: "manual" }
-const _hoisted_358 = { value: "auto" }
-const _hoisted_359 = { class: "fl-row" }
-const _hoisted_360 = { class: "fp-cur grow" }
-const _hoisted_361 = { class: "dim tiny" }
-const _hoisted_362 = { class: "dim tiny" }
-const _hoisted_363 = { class: "fl-row" }
-const _hoisted_364 = { class: "set-group" }
-const _hoisted_365 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "💾", -1 /* HOISTED */)
-const _hoisted_366 = { class: "dim tiny" }
-const _hoisted_367 = { class: "fl-row" }
-const _hoisted_368 = { class: "modal-foot" }
-const _hoisted_369 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
-const _hoisted_370 = {
+const _hoisted_345 = { class: "dim tiny" }
+const _hoisted_346 = { class: "set-group" }
+const _hoisted_347 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🧮", -1 /* HOISTED */)
+const _hoisted_348 = { class: "fl-row range" }
+const _hoisted_349 = ["aria-label"]
+const _hoisted_350 = { class: "pct" }
+const _hoisted_351 = { class: "dim tiny" }
+const _hoisted_352 = { class: "dim tiny" }
+const _hoisted_353 = { class: "fl-row inline" }
+const _hoisted_354 = { class: "dim" }
+const _hoisted_355 = ["aria-label"]
+const _hoisted_356 = { class: "dim" }
+const _hoisted_357 = { class: "fl-row inline" }
+const _hoisted_358 = { class: "dim" }
+const _hoisted_359 = ["aria-label"]
+const _hoisted_360 = { value: "manual" }
+const _hoisted_361 = { value: "auto" }
+const _hoisted_362 = { class: "fl-row" }
+const _hoisted_363 = { class: "fp-cur grow" }
+const _hoisted_364 = { class: "dim tiny" }
+const _hoisted_365 = { class: "dim tiny" }
+const _hoisted_366 = { class: "fl-row" }
+const _hoisted_367 = { class: "set-group" }
+const _hoisted_368 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "💾", -1 /* HOISTED */)
+const _hoisted_369 = { class: "dim tiny" }
+const _hoisted_370 = { class: "fl-row" }
+const _hoisted_371 = { class: "modal-foot" }
+const _hoisted_372 = /*#__PURE__*/_createElementVNode("span", { class: "spacer" }, null, -1 /* HOISTED */)
+const _hoisted_373 = {
   key: 9,
   class: "modal-mask"
 }
-const _hoisted_371 = { class: "modal" }
-const _hoisted_372 = { class: "modal-head" }
-const _hoisted_373 = ["disabled"]
-const _hoisted_374 = { style: {"margin-top":"0","font-size":"13px","color":"var(--muted)"} }
-const _hoisted_375 = { class: "field" }
-const _hoisted_376 = ["placeholder"]
-const _hoisted_377 = {
+const _hoisted_374 = { class: "modal" }
+const _hoisted_375 = { class: "modal-head" }
+const _hoisted_376 = ["disabled"]
+const _hoisted_377 = { style: {"margin-top":"0","font-size":"13px","color":"var(--muted)"} }
+const _hoisted_378 = { class: "field" }
+const _hoisted_379 = ["placeholder"]
+const _hoisted_380 = {
   key: 0,
   style: {"color":"var(--danger)","font-size":"13px"}
 }
-const _hoisted_378 = {
+const _hoisted_381 = {
   key: 1,
   style: {"font-size":"13px","color":"var(--muted)"}
 }
-const _hoisted_379 = { class: "modal-foot" }
-const _hoisted_380 = ["disabled"]
-const _hoisted_381 = ["disabled"]
-const _hoisted_382 = {
+const _hoisted_382 = { class: "modal-foot" }
+const _hoisted_383 = ["disabled"]
+const _hoisted_384 = ["disabled"]
+const _hoisted_385 = {
   key: 10,
   class: "modal-mask"
 }
-const _hoisted_383 = { class: "modal" }
-const _hoisted_384 = { class: "modal-head" }
-const _hoisted_385 = ["disabled"]
-const _hoisted_386 = { class: "modal-body" }
-const _hoisted_387 = { class: "filepick" }
-const _hoisted_388 = { class: "btn sm" }
-const _hoisted_389 = { class: "filepick-name" }
-const _hoisted_390 = {
+const _hoisted_386 = { class: "modal" }
+const _hoisted_387 = { class: "modal-head" }
+const _hoisted_388 = ["disabled"]
+const _hoisted_389 = { class: "modal-body" }
+const _hoisted_390 = { class: "filepick" }
+const _hoisted_391 = { class: "btn sm" }
+const _hoisted_392 = { class: "filepick-name" }
+const _hoisted_393 = {
   class: "field",
   style: {"margin-top":"12px"}
 }
-const _hoisted_391 = { class: "field" }
-const _hoisted_392 = { class: "radios" }
-const _hoisted_393 = { style: {"color":"var(--danger)","font-size":"13px","background":"color-mix(in srgb,var(--danger) 12%,transparent)","padding":"8px 10px","border-radius":"8px"} }
-const _hoisted_394 = { class: "confirm-check" }
-const _hoisted_395 = {
+const _hoisted_394 = { class: "field" }
+const _hoisted_395 = { class: "radios" }
+const _hoisted_396 = { style: {"color":"var(--danger)","font-size":"13px","background":"color-mix(in srgb,var(--danger) 12%,transparent)","padding":"8px 10px","border-radius":"8px"} }
+const _hoisted_397 = { class: "confirm-check" }
+const _hoisted_398 = {
   key: 1,
   style: {"color":"var(--danger)","font-size":"13px","margin-top":"8px"}
 }
-const _hoisted_396 = {
+const _hoisted_399 = {
   key: 2,
   style: {"font-size":"13px","color":"var(--muted)","margin-top":"8px"}
 }
-const _hoisted_397 = { class: "modal-foot" }
-const _hoisted_398 = ["disabled"]
-const _hoisted_399 = ["disabled"]
-const _hoisted_400 = { class: "modal" }
-const _hoisted_401 = { class: "modal-head" }
-const _hoisted_402 = { class: "modal-body" }
-const _hoisted_403 = { class: "confirm-check" }
-const _hoisted_404 = {
+const _hoisted_400 = { class: "modal-foot" }
+const _hoisted_401 = ["disabled"]
+const _hoisted_402 = ["disabled"]
+const _hoisted_403 = { class: "modal" }
+const _hoisted_404 = { class: "modal-head" }
+const _hoisted_405 = { class: "modal-body" }
+const _hoisted_406 = { class: "confirm-check" }
+const _hoisted_407 = {
   class: "field",
   style: {"margin-top":"14px"}
 }
-const _hoisted_405 = { class: "radios" }
-const _hoisted_406 = { class: "modal-foot" }
-const _hoisted_407 = { class: "modal" }
-const _hoisted_408 = { class: "modal-head" }
-const _hoisted_409 = { class: "modal-body" }
-const _hoisted_410 = { class: "fp-path" }
-const _hoisted_411 = ["disabled"]
-const _hoisted_412 = { class: "fp-cur" }
-const _hoisted_413 = {
+const _hoisted_408 = { class: "radios" }
+const _hoisted_409 = { class: "modal-foot" }
+const _hoisted_410 = { class: "modal" }
+const _hoisted_411 = { class: "modal-head" }
+const _hoisted_412 = { class: "modal-body" }
+const _hoisted_413 = { class: "fp-path" }
+const _hoisted_414 = ["disabled"]
+const _hoisted_415 = { class: "fp-cur" }
+const _hoisted_416 = {
   key: 0,
   class: "empty-hint sm"
 }
-const _hoisted_414 = {
+const _hoisted_417 = {
   key: 1,
   class: "empty-hint sm"
 }
-const _hoisted_415 = {
+const _hoisted_418 = {
   key: 2,
   class: "empty-hint sm"
 }
-const _hoisted_416 = {
+const _hoisted_419 = {
   key: 3,
   class: "fp-list"
 }
-const _hoisted_417 = ["onClick"]
-const _hoisted_418 = { class: "ni-title" }
-const _hoisted_419 = { class: "ni-cat" }
-const _hoisted_420 = {
+const _hoisted_420 = ["onClick"]
+const _hoisted_421 = { class: "ni-title" }
+const _hoisted_422 = { class: "ni-cat" }
+const _hoisted_423 = {
   key: 4,
   class: "field-hint",
   style: {"margin-top":"8px"}
 }
-const _hoisted_421 = { class: "modal-foot" }
-const _hoisted_422 = ["disabled"]
+const _hoisted_424 = { class: "modal-foot" }
+const _hoisted_425 = ["disabled"]
 
 return function render(_ctx, _cache) {
   return (_openBlock(), _createElementBlock("div", {
@@ -3054,42 +3488,45 @@ return function render(_ctx, _cache) {
                               ? (_openBlock(), _createElementBlock("span", _hoisted_56, _toDisplayString(f.result_unit), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true),
                             _hoisted_57,
+                            (_ctx.solveWait[f.id] === 'busy')
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_58, _toDisplayString(_ctx.t('Calculating…')), 1 /* TEXT */))
+                              : _createCommentVNode("v-if", true),
                             (_ctx.solveErr[f.id])
-                              ? (_openBlock(), _createElementBlock("span", _hoisted_58, "⚠ " + _toDisplayString(_ctx.t('No solution found for this value.')), 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_59, "⚠ " + _toDisplayString(_ctx.solveErr[f.id] === 'late' ? _ctx.t('The calculation is too large to finish.') : _ctx.t('No solution found for this value.')), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("button", {
                               class: "btn xs",
                               onClick: _withModifiers($event => (_ctx.toggleSolve(f, _ctx.solveFor[f.id])), ["stop"])
-                            }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_59)
+                            }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_60)
                           ]))
                         : _createCommentVNode("v-if", true),
                       _createElementVNode("div", {
                         class: _normalizeClass(["fb-result", {err: _ctx.result(f).err, ok: _ctx.result(f).ok}])
                       }, [
-                        _hoisted_60,
-                        _createElementVNode("span", _hoisted_61, _toDisplayString(_ctx.te(_ctx.result(f).text)), 1 /* TEXT */),
+                        _hoisted_61,
+                        _createElementVNode("span", _hoisted_62, _toDisplayString(_ctx.te(_ctx.result(f).text)), 1 /* TEXT */),
                         (f.result_unit && _ctx.result(f).ok)
-                          ? (_openBlock(), _createElementBlock("span", _hoisted_62, _toDisplayString(f.result_unit), 1 /* TEXT */))
+                          ? (_openBlock(), _createElementBlock("span", _hoisted_63, _toDisplayString(f.result_unit), 1 /* TEXT */))
                           : _createCommentVNode("v-if", true),
-                        _hoisted_63,
+                        _hoisted_64,
                         (_ctx.result(f).ok)
                           ? (_openBlock(), _createElementBlock("button", {
                               key: 1,
                               class: "btn xs",
                               onClick: _withModifiers($event => (_ctx.copyResult(f)), ["stop"]),
                               title: _ctx.t('Copy result')
-                            }, _toDisplayString(_ctx.copiedKey==='res'+f.id ? '✓ '+_ctx.t('Copied') : '📋 '+_ctx.t('Copy')), 9 /* TEXT, PROPS */, _hoisted_64))
+                            }, _toDisplayString(_ctx.copiedKey==='res'+f.id ? '✓ '+_ctx.t('Copied') : '📋 '+_ctx.t('Copy')), 9 /* TEXT, PROPS */, _hoisted_65))
                           : _createCommentVNode("v-if", true),
                         (_ctx.result(f).ok)
                           ? (_openBlock(), _createElementBlock("button", {
                               key: 2,
                               class: "btn xs",
                               onClick: _withModifiers($event => (_ctx.record(f)), ["stop"])
-                            }, "✔ " + _toDisplayString(_ctx.t('Record')), 9 /* TEXT, PROPS */, _hoisted_65))
+                            }, "✔ " + _toDisplayString(_ctx.t('Record')), 9 /* TEXT, PROPS */, _hoisted_66))
                           : _createCommentVNode("v-if", true)
                       ], 2 /* CLASS */),
                       (f.notes)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_66, _toDisplayString(f.notes), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_67, _toDisplayString(f.notes), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true)
                     ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_35))
                   }), 128 /* KEYED_FRAGMENT */))
@@ -3102,7 +3539,7 @@ return function render(_ctx, _cache) {
               onMousedown: _cache[7] || (_cache[7] = (...args) => (_ctx.startSideResize && _ctx.startSideResize(...args))),
               onTouchstart: _cache[8] || (_cache[8] = (...args) => (_ctx.startSideResize && _ctx.startSideResize(...args))),
               title: _ctx.t('Drag to resize')
-            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_67))
+            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_68))
           : _createCommentVNode("v-if", true),
         (_ctx.current && _ctx.activeFormula)
           ? (_openBlock(), _createElementBlock("aside", {
@@ -3110,42 +3547,42 @@ return function render(_ctx, _cache) {
               class: "fb-side",
               style: _normalizeStyle({ '--fb-side-width': _ctx.sideWidthPct + '%' })
             }, [
-              _createElementVNode("div", _hoisted_68, [
-                _createElementVNode("div", _hoisted_69, "🧭 " + _toDisplayString(_ctx.t('Calculation steps')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_70, _toDisplayString(_ctx.t(_ctx.activeFormula.name)), 1 /* TEXT */),
+              _createElementVNode("div", _hoisted_69, [
+                _createElementVNode("div", _hoisted_70, "🧭 " + _toDisplayString(_ctx.t('Calculation steps')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_71, _toDisplayString(_ctx.t(_ctx.activeFormula.name)), 1 /* TEXT */),
                 (_ctx.stepData)
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                      _createElementVNode("ol", _hoisted_71, [
+                      _createElementVNode("ol", _hoisted_72, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.stepData.nodes, (nd, i) => {
                           return (_openBlock(), _createElementBlock("li", {
                             key: i,
                             class: _normalizeClass({first:i===0, last:i===_ctx.stepData.nodes.length-1})
                           }, [
                             (i>0)
-                              ? (_openBlock(), _createElementBlock("span", _hoisted_72, "↓"))
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_73, "↓"))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("span", {
                               class: "fb-math",
                               innerHTML: _ctx.mathmlNode(nd)
-                            }, null, 8 /* PROPS */, _hoisted_73)
+                            }, null, 8 /* PROPS */, _hoisted_74)
                           ], 2 /* CLASS */))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]),
                       (_ctx.stepData.value!=null)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_74, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_75, [
                             _createTextVNode("= " + _toDisplayString(_ctx.fmt(_ctx.stepData.value, _ctx.activeFormula.decimals)), 1 /* TEXT */),
                             (_ctx.activeFormula.result_unit)
-                              ? (_openBlock(), _createElementBlock("span", _hoisted_75, _toDisplayString(_ctx.activeFormula.result_unit), 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_76, _toDisplayString(_ctx.activeFormula.result_unit), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true)
                           ]))
                         : _createCommentVNode("v-if", true)
                     ], 64 /* STABLE_FRAGMENT */))
                   : (_ctx.stepError)
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_76, "⚠ " + _toDisplayString(_ctx.te(_ctx.stepError)), 1 /* TEXT */))
-                    : (_openBlock(), _createElementBlock("p", _hoisted_77, _toDisplayString(_ctx.t('Enter all values to see the steps.')), 1 /* TEXT */))
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_77, "⚠ " + _toDisplayString(_ctx.te(_ctx.stepError)), 1 /* TEXT */))
+                    : (_openBlock(), _createElementBlock("p", _hoisted_78, _toDisplayString(_ctx.t('Enter all values to see the steps.')), 1 /* TEXT */))
               ]),
-              _createElementVNode("div", _hoisted_78, [
-                _createElementVNode("div", _hoisted_79, [
+              _createElementVNode("div", _hoisted_79, [
+                _createElementVNode("div", _hoisted_80, [
                   _createTextVNode("🕘 " + _toDisplayString(_ctx.t('History')) + " ", 1 /* TEXT */),
                   ((_ctx.history[_ctx.activeFormula.id]||[]).length)
                     ? (_openBlock(), _createElementBlock("button", {
@@ -3156,9 +3593,9 @@ return function render(_ctx, _cache) {
                     : _createCommentVNode("v-if", true)
                 ]),
                 (!(_ctx.history[_ctx.activeFormula.id]||[]).length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_80, _toDisplayString(_ctx.t('Press “Record” to log a calculation.')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_81, _toDisplayString(_ctx.t('Press “Record” to log a calculation.')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
-                _createElementVNode("ul", _hoisted_81, [
+                _createElementVNode("ul", _hoisted_82, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList((_ctx.history[_ctx.activeFormula.id]||[]), (h, i) => {
                     return (_openBlock(), _createElementBlock("li", {
                       key: h.id
@@ -3168,29 +3605,29 @@ return function render(_ctx, _cache) {
                         onClick: $event => (_ctx.restore(_ctx.activeFormula, h)),
                         title: _ctx.t('Restore these values')
                       }, [
-                        _createElementVNode("span", _hoisted_83, _toDisplayString(h.label), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_84, [
+                        _createElementVNode("span", _hoisted_84, _toDisplayString(h.label), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_85, [
                           _createTextVNode("= " + _toDisplayString(h.result), 1 /* TEXT */),
                           (h.unit)
-                            ? (_openBlock(), _createElementBlock("span", _hoisted_85, _toDisplayString(h.unit), 1 /* TEXT */))
+                            ? (_openBlock(), _createElementBlock("span", _hoisted_86, _toDisplayString(h.unit), 1 /* TEXT */))
                             : _createCommentVNode("v-if", true)
                         ]),
-                        _createElementVNode("span", _hoisted_86, _toDisplayString(_ctx.fmtTime(h.created_at)), 1 /* TEXT */)
-                      ], 8 /* PROPS */, _hoisted_82),
+                        _createElementVNode("span", _hoisted_87, _toDisplayString(_ctx.fmtTime(h.created_at)), 1 /* TEXT */)
+                      ], 8 /* PROPS */, _hoisted_83),
                       _createElementVNode("button", {
                         class: "fb-hist-copy",
                         onClick: _withModifiers($event => (_ctx.copyHistory(h,'value')), ["stop"]),
                         title: _ctx.t('Copy result')
-                      }, _toDisplayString(_ctx.copiedKey==='h'+h.id+'-value' ? '✓' : '📋'), 9 /* TEXT, PROPS */, _hoisted_87),
+                      }, _toDisplayString(_ctx.copiedKey==='h'+h.id+'-value' ? '✓' : '📋'), 9 /* TEXT, PROPS */, _hoisted_88),
                       _createElementVNode("button", {
                         class: "fb-hist-copy",
                         onClick: _withModifiers($event => (_ctx.copyHistory(h,'line')), ["stop"]),
                         title: _ctx.t('Copy line')
-                      }, _toDisplayString(_ctx.copiedKey==='h'+h.id+'-line' ? '✓' : '📄'), 9 /* TEXT, PROPS */, _hoisted_88),
+                      }, _toDisplayString(_ctx.copiedKey==='h'+h.id+'-line' ? '✓' : '📄'), 9 /* TEXT, PROPS */, _hoisted_89),
                       _createElementVNode("button", {
                         class: "fb-hist-del",
                         onClick: $event => (_ctx.deleteHistory(_ctx.activeFormula, i))
-                      }, "✕", 8 /* PROPS */, _hoisted_89)
+                      }, "✕", 8 /* PROPS */, _hoisted_90)
                     ]))
                   }), 128 /* KEYED_FRAGMENT */))
                 ])
@@ -3201,14 +3638,14 @@ return function render(_ctx, _cache) {
     ]),
     _createCommentVNode(" The AI assistant (through AI-Hub), at the far right: shut, a narrow handle whose\n         triangle points the way it opens; open, a column as wide as Settings says. It\n         only reads what the browser sends and changes nothing (the owner, 2026-10-04). "),
     (_ctx.ai.show && !_ctx.ai.open)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_90, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_91, [
           _createElementVNode("button", {
             type: "button",
             class: "hnd",
             onClick: _cache[10] || (_cache[10] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args))),
             title: _ctx.t('Show') + ' — ' + _ctx.t('AI assistant')
-          }, "◀", 8 /* PROPS */, _hoisted_91),
-          _createElementVNode("span", _hoisted_92, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
+          }, "◀", 8 /* PROPS */, _hoisted_92),
+          _createElementVNode("span", _hoisted_93, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.ai.show && _ctx.ai.open)
@@ -3239,16 +3676,16 @@ return function render(_ctx, _cache) {
             onLostpointercapture: _cache[15] || (_cache[15] = (...args) => (_ctx.aiGripUp && _ctx.aiGripUp(...args))),
             onDblclick: _cache[16] || (_cache[16] = (...args) => (_ctx.aiGripReset && _ctx.aiGripReset(...args))),
             onKeydown: _cache[17] || (_cache[17] = (...args) => (_ctx.aiGripKey && _ctx.aiGripKey(...args)))
-          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_93),
-          _createElementVNode("div", _hoisted_94, [
-            _createElementVNode("span", _hoisted_95, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */),
-            _hoisted_96,
+          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_94),
+          _createElementVNode("div", _hoisted_95, [
+            _createElementVNode("span", _hoisted_96, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */),
+            _hoisted_97,
             (_ctx.ai.model)
               ? (_openBlock(), _createElementBlock("span", {
                   key: 0,
                   class: "model",
                   title: _ctx.ai.model
-                }, _toDisplayString(_ctx.ai.model), 9 /* TEXT, PROPS */, _hoisted_97))
+                }, _toDisplayString(_ctx.ai.model), 9 /* TEXT, PROPS */, _hoisted_98))
               : _createCommentVNode("v-if", true),
             _createCommentVNode(" The conversation saved to Files as Markdown, as it stands or summed up by the AI\n             (the owner, 2026-10-06): AI-Hub/FormulaBase/ in the person's Files. "),
             _createElementVNode("button", {
@@ -3258,7 +3695,7 @@ return function render(_ctx, _cache) {
               disabled: !_ctx.ai.msgs.length || _ctx.ai.busy || !!_ctx.ai.saving,
               title: _ctx.t('Save the conversation'),
               "aria-label": _ctx.t('Save the conversation')
-            }, _hoisted_100, 8 /* PROPS */, _hoisted_98),
+            }, _hoisted_101, 8 /* PROPS */, _hoisted_99),
             _createElementVNode("button", {
               type: "button",
               class: "fb-ai-ic",
@@ -3266,7 +3703,7 @@ return function render(_ctx, _cache) {
               disabled: !_ctx.ai.msgs.length || _ctx.ai.busy || !!_ctx.ai.saving || !_ctx.ai.ready,
               title: _ctx.t('Sum up the conversation and save it'),
               "aria-label": _ctx.t('Sum up the conversation and save it')
-            }, _hoisted_103, 8 /* PROPS */, _hoisted_101),
+            }, _hoisted_104, 8 /* PROPS */, _hoisted_102),
             _createElementVNode("button", {
               type: "button",
               class: "btn xs fb-ai-new",
@@ -3276,21 +3713,21 @@ return function render(_ctx, _cache) {
               "aria-label": _ctx.t('New conversation')
             }, [
               _createTextVNode("＋"),
-              _createElementVNode("span", _hoisted_105, _toDisplayString(_ctx.t('New conversation')), 1 /* TEXT */)
-            ], 8 /* PROPS */, _hoisted_104),
+              _createElementVNode("span", _hoisted_106, _toDisplayString(_ctx.t('New conversation')), 1 /* TEXT */)
+            ], 8 /* PROPS */, _hoisted_105),
             _createElementVNode("button", {
               type: "button",
               class: "hnd",
               onClick: _cache[21] || (_cache[21] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args))),
               title: _ctx.t('Hide') + ' — ' + _ctx.t('AI assistant')
-            }, "▶", 8 /* PROPS */, _hoisted_106)
+            }, "▶", 8 /* PROPS */, _hoisted_107)
           ]),
-          _createElementVNode("div", _hoisted_107, [
+          _createElementVNode("div", _hoisted_108, [
             (!_ctx.ai.msgs.length)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_108, _toDisplayString(_ctx.t('Ask what a formula calculates, how to write one, or how to do something in FormulaBase.')), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("p", _hoisted_109, _toDisplayString(_ctx.t('Ask what a formula calculates, how to write one, or how to do something in FormulaBase.')), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             (!_ctx.ai.msgs.length && _ctx.ai.imagesOk)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_109, _toDisplayString(_ctx.t('You can also paste (Ctrl+V) or drop images here.')), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("p", _hoisted_110, _toDisplayString(_ctx.t('You can also paste (Ctrl+V) or drop images here.')), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             _createCommentVNode(" Each message can be copied as it stands (the owner, 2026-10-06): the button shows while\n             the pointer is on the message; images sent with a question are shown small above its words. "),
             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.ai.msgs, (m, i) => {
@@ -3298,33 +3735,33 @@ return function render(_ctx, _cache) {
                 class: _normalizeClass(["fb-ai-msg", m.role === 'user' ? 'is-user' : 'is-bot']),
                 key: i
               }, [
-                _createElementVNode("div", _hoisted_110, [
+                _createElementVNode("div", _hoisted_111, [
                   (m.images && m.images.length)
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_111, [
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_112, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(m.images, (im, k) => {
                           return (_openBlock(), _createElementBlock("img", {
                             key: k,
                             src: im.url,
                             alt: im.name,
                             title: im.name
-                          }, null, 8 /* PROPS */, _hoisted_112))
+                          }, null, 8 /* PROPS */, _hoisted_113))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]))
                     : _createCommentVNode("v-if", true),
                   _createTextVNode(_toDisplayString(m.text), 1 /* TEXT */),
                   (m.actions && m.actions.length)
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_113, [
-                        _createElementVNode("div", _hoisted_114, _toDisplayString(_ctx.t('What was actually done')), 1 /* TEXT */),
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_114, [
+                        _createElementVNode("div", _hoisted_115, _toDisplayString(_ctx.t('What was actually done')), 1 /* TEXT */),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(m.actions, (a, k) => {
                           return (_openBlock(), _createElementBlock("div", {
                             class: _normalizeClass(["fb-ai-act", a.ok ? 'ok' : 'ng']),
                             key: k
                           }, [
-                            _createElementVNode("span", _hoisted_115, _toDisplayString(a.ok ? '✓' : '✗'), 1 /* TEXT */),
+                            _createElementVNode("span", _hoisted_116, _toDisplayString(a.ok ? '✓' : '✗'), 1 /* TEXT */),
                             _createTextVNode(),
                             _createElementVNode("span", null, _toDisplayString(a.ok ? (a.report || _ctx.aiToolLabel(a)) : _ctx.aiToolLabel(a)), 1 /* TEXT */),
                             (!a.ok)
-                              ? (_openBlock(), _createElementBlock("span", _hoisted_116, " （" + _toDisplayString(_ctx.t('Failed')) + "）", 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_117, " （" + _toDisplayString(_ctx.t('Failed')) + "）", 1 /* TEXT */))
                               : _createCommentVNode("v-if", true)
                           ], 2 /* CLASS */))
                         }), 128 /* KEYED_FRAGMENT */))
@@ -3342,41 +3779,41 @@ return function render(_ctx, _cache) {
                     }, [
                       _createTextVNode(_toDisplayString(m.copied ? '✓' : '📋'), 1 /* TEXT */),
                       (m.copied)
-                        ? (_openBlock(), _createElementBlock("span", _hoisted_118, _toDisplayString(_ctx.t('Copied')), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("span", _hoisted_119, _toDisplayString(_ctx.t('Copied')), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true)
-                    ], 10 /* CLASS, PROPS */, _hoisted_117))
+                    ], 10 /* CLASS, PROPS */, _hoisted_118))
                   : _createCommentVNode("v-if", true)
               ], 2 /* CLASS */))
             }), 128 /* KEYED_FRAGMENT */)),
             (_ctx.ai.busy)
-              ? (_openBlock(), _createElementBlock("div", _hoisted_119, [
-                  _createElementVNode("div", _hoisted_120, _toDisplayString(_ctx.t('Thinking…')), 1 /* TEXT */)
+              ? (_openBlock(), _createElementBlock("div", _hoisted_120, [
+                  _createElementVNode("div", _hoisted_121, _toDisplayString(_ctx.t('Thinking…')), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.ai.error)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_121, _toDisplayString(_ctx.ai.error), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("p", _hoisted_122, _toDisplayString(_ctx.ai.error), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             (_ctx.ai.note)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_122, _toDisplayString(_ctx.ai.note), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("p", _hoisted_123, _toDisplayString(_ctx.ai.note), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             (_ctx.ai.saving)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_123, _toDisplayString(_ctx.ai.saving === 'summary' ? _ctx.t('Summing up the conversation…') : _ctx.t('Saving the conversation…')), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("p", _hoisted_124, _toDisplayString(_ctx.ai.saving === 'summary' ? _ctx.t('Summing up the conversation…') : _ctx.t('Saving the conversation…')), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             (_ctx.ai.saved)
-              ? (_openBlock(), _createElementBlock("p", _hoisted_124, [
+              ? (_openBlock(), _createElementBlock("p", _hoisted_125, [
                   _createTextVNode(_toDisplayString(_ctx.t('Saved to {path}.', { path: _ctx.ai.saved.path })) + " ", 1 /* TEXT */),
                   _createElementVNode("a", {
                     href: _ctx.ai.saved.url,
                     target: "_blank",
                     rel: "noopener"
-                  }, _toDisplayString(_ctx.t('Open in Files')), 9 /* TEXT, PROPS */, _hoisted_125)
+                  }, _toDisplayString(_ctx.t('Open in Files')), 9 /* TEXT, PROPS */, _hoisted_126)
                 ]))
               : _createCommentVNode("v-if", true)
           ], 512 /* NEED_PATCH */),
-          _createElementVNode("div", _hoisted_126, [
+          _createElementVNode("div", _hoisted_127, [
             _createCommentVNode(" Images pasted (Ctrl+V) or dropped go with the next question: shown small here, × takes one off. "),
             (_ctx.ai.images.length || _ctx.ai.attNote)
-              ? (_openBlock(), _createElementBlock("div", _hoisted_127, [
+              ? (_openBlock(), _createElementBlock("div", _hoisted_128, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.ai.images, (im, k) => {
                     return (_openBlock(), _createElementBlock("span", {
                       class: "fb-ai-thumb",
@@ -3386,17 +3823,17 @@ return function render(_ctx, _cache) {
                         src: im.url,
                         alt: im.name,
                         title: im.name
-                      }, null, 8 /* PROPS */, _hoisted_128),
+                      }, null, 8 /* PROPS */, _hoisted_129),
                       _createElementVNode("button", {
                         type: "button",
                         title: _ctx.t('Remove image'),
                         "aria-label": _ctx.t('Remove image'),
                         onClick: $event => (_ctx.aiUnattach(k))
-                      }, "×", 8 /* PROPS */, _hoisted_129)
+                      }, "×", 8 /* PROPS */, _hoisted_130)
                     ]))
                   }), 128 /* KEYED_FRAGMENT */)),
                   (_ctx.ai.attNote)
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_130, _toDisplayString(_ctx.ai.attNote), 1 /* TEXT */))
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_131, _toDisplayString(_ctx.ai.attNote), 1 /* TEXT */))
                     : _createCommentVNode("v-if", true)
                 ]))
               : _createCommentVNode("v-if", true),
@@ -3409,7 +3846,7 @@ return function render(_ctx, _cache) {
               onPaste: _cache[24] || (_cache[24] = (...args) => (_ctx.aiPaste && _ctx.aiPaste(...args))),
               onCompositionstart: _cache[25] || (_cache[25] = $event => (_ctx.ai.composing = true)),
               onCompositionend: _cache[26] || (_cache[26] = $event => (_ctx.ai.composing = false))
-            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_131), [
+            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_132), [
               [_vModelText, _ctx.ai.input]
             ]),
             _createElementVNode("button", {
@@ -3417,7 +3854,7 @@ return function render(_ctx, _cache) {
               class: "btn primary",
               onClick: _cache[27] || (_cache[27] = (...args) => (_ctx.aiSend && _ctx.aiSend(...args))),
               disabled: _ctx.ai.busy || !_ctx.ai.ready || (!_ctx.ai.input.trim() && !_ctx.ai.images.length)
-            }, _toDisplayString(_ctx.t('Send')), 9 /* TEXT, PROPS */, _hoisted_132)
+            }, _toDisplayString(_ctx.t('Send')), 9 /* TEXT, PROPS */, _hoisted_133)
           ])
         ], 38 /* CLASS, STYLE, NEED_HYDRATION */))
       : _createCommentVNode("v-if", true),
@@ -3432,7 +3869,7 @@ return function render(_ctx, _cache) {
         }, [
           (_ctx.ctx.kind === 'formula' && _ctx.ctx.formula)
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                _createElementVNode("div", _hoisted_133, _toDisplayString(_ctx.ctx.formula.name), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_134, _toDisplayString(_ctx.ctx.formula.name), 1 /* TEXT */),
                 (_ctx.canEdit)
                   ? (_openBlock(), _createElementBlock("button", {
                       key: 0,
@@ -3451,7 +3888,7 @@ return function render(_ctx, _cache) {
                   class: "ci",
                   onClick: _cache[33] || (_cache[33] = $event => (_ctx.ctxDo('output')))
                 }, "📤 " + _toDisplayString(_ctx.t('Output')), 1 /* TEXT */),
-                _hoisted_134,
+                _hoisted_135,
                 (_ctx.canEdit)
                   ? (_openBlock(), _createElementBlock("button", {
                       key: 1,
@@ -3460,7 +3897,7 @@ return function render(_ctx, _cache) {
                       onClick: _cache[34] || (_cache[34] = $event => (_ctx.ctxDo('versions')))
                     }, "🕐 " + _toDisplayString(_ctx.t('Versions')) + "…", 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
-                _hoisted_135,
+                _hoisted_136,
                 (_ctx.canDelete)
                   ? (_openBlock(), _createElementBlock("button", {
                       key: 2,
@@ -3472,7 +3909,7 @@ return function render(_ctx, _cache) {
               ], 64 /* STABLE_FRAGMENT */))
             : (_ctx.ctx.kind === 'coll' && _ctx.ctx.coll)
               ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
-                  _createElementVNode("div", _hoisted_136, _toDisplayString(_ctx.ctx.coll.icon) + " " + _toDisplayString(_ctx.ctx.coll.name), 1 /* TEXT */),
+                  _createElementVNode("div", _hoisted_137, _toDisplayString(_ctx.ctx.coll.icon) + " " + _toDisplayString(_ctx.ctx.coll.name), 1 /* TEXT */),
                   _createElementVNode("button", {
                     type: "button",
                     class: "ci",
@@ -3494,7 +3931,7 @@ return function render(_ctx, _cache) {
                         onClick: _cache[38] || (_cache[38] = $event => (_ctx.ctxDo('coll-share')))
                       }, "👥 " + _toDisplayString(_ctx.t('Share settings')), 1 /* TEXT */))
                     : _createCommentVNode("v-if", true),
-                  _hoisted_137,
+                  _hoisted_138,
                   (_ctx.ctxCollCanSettings(_ctx.ctx.coll))
                     ? (_openBlock(), _createElementBlock("button", {
                         key: 2,
@@ -3513,8 +3950,8 @@ return function render(_ctx, _cache) {
                       onClick: _cache[40] || (_cache[40] = $event => (_ctx.ctxDo('cut')))
                     }, [
                       _createTextVNode(_toDisplayString(_ctx.t('Cut')), 1 /* TEXT */),
-                      _hoisted_139
-                    ], 8 /* PROPS */, _hoisted_138),
+                      _hoisted_140
+                    ], 8 /* PROPS */, _hoisted_139),
                     _createElementVNode("button", {
                       type: "button",
                       class: "ci",
@@ -3522,8 +3959,8 @@ return function render(_ctx, _cache) {
                       onClick: _cache[41] || (_cache[41] = $event => (_ctx.ctxDo('copy')))
                     }, [
                       _createTextVNode(_toDisplayString(_ctx.t('Copy')), 1 /* TEXT */),
-                      _hoisted_141
-                    ], 8 /* PROPS */, _hoisted_140),
+                      _hoisted_142
+                    ], 8 /* PROPS */, _hoisted_141),
                     _createElementVNode("button", {
                       type: "button",
                       class: "ci",
@@ -3531,16 +3968,16 @@ return function render(_ctx, _cache) {
                       onClick: _cache[42] || (_cache[42] = $event => (_ctx.ctxDo('paste')))
                     }, [
                       _createTextVNode(_toDisplayString(_ctx.t('Paste')), 1 /* TEXT */),
-                      _hoisted_143
-                    ], 8 /* PROPS */, _hoisted_142),
-                    _hoisted_144,
+                      _hoisted_144
+                    ], 8 /* PROPS */, _hoisted_143),
+                    _hoisted_145,
                     _createElementVNode("button", {
                       type: "button",
                       class: "ci",
                       onClick: _cache[43] || (_cache[43] = $event => (_ctx.ctxDo('selectall')))
                     }, [
                       _createTextVNode(_toDisplayString(_ctx.t('Select all')), 1 /* TEXT */),
-                      _hoisted_145
+                      _hoisted_146
                     ])
                   ], 64 /* STABLE_FRAGMENT */))
                 : (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
@@ -3560,7 +3997,7 @@ return function render(_ctx, _cache) {
                           onClick: _cache[45] || (_cache[45] = $event => (_ctx.ctxDo('templates')))
                         }, "＋ " + _toDisplayString(_ctx.t('Templates')), 1 /* TEXT */))
                       : _createCommentVNode("v-if", true),
-                    _hoisted_146,
+                    _hoisted_147,
                     _createElementVNode("button", {
                       type: "button",
                       class: "ci",
@@ -3570,17 +4007,17 @@ return function render(_ctx, _cache) {
         ], 36 /* STYLE, NEED_HYDRATION */))
       : _createCommentVNode("v-if", true),
     (_ctx.modal==='collection')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_147, [
-          _createElementVNode("div", _hoisted_148, [
-            _createElementVNode("div", _hoisted_149, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_148, [
+          _createElementVNode("div", _hoisted_149, [
+            _createElementVNode("div", _hoisted_150, [
               _createElementVNode("h3", null, _toDisplayString(_ctx.collForm.id ? _ctx.t('⚙️ Collection settings') : _ctx.t('+ New collection')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[49] || (_cache[49] = $event => (_ctx.modal=null))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_150, [
-              _createElementVNode("div", _hoisted_151, [
+            _createElementVNode("div", _hoisted_151, [
+              _createElementVNode("div", _hoisted_152, [
                 _createElementVNode("label", null, "🏷️ " + _toDisplayString(_ctx.t('Name')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   class: "control",
@@ -3590,18 +4027,18 @@ return function render(_ctx, _cache) {
                   [_vModelText, _ctx.collForm.name]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_152, [
+              _createElementVNode("div", _hoisted_153, [
                 _createElementVNode("label", null, "📝 " + _toDisplayString(_ctx.t('Description')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("textarea", {
                   class: "control",
                   "onUpdate:modelValue": _cache[52] || (_cache[52] = $event => ((_ctx.collForm.description) = $event)),
                   placeholder: _ctx.t('Description of this collection')
-                }, null, 8 /* PROPS */, _hoisted_153), [
+                }, null, 8 /* PROPS */, _hoisted_154), [
                   [_vModelText, _ctx.collForm.description]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_154, [
-                _createElementVNode("div", _hoisted_155, [
+              _createElementVNode("div", _hoisted_155, [
+                _createElementVNode("div", _hoisted_156, [
                   _createElementVNode("label", null, "🎨 " + _toDisplayString(_ctx.t('Color')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "color",
@@ -3612,20 +4049,20 @@ return function render(_ctx, _cache) {
                     [_vModelText, _ctx.collForm.color]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_156, [
+                _createElementVNode("div", _hoisted_157, [
                   _createElementVNode("label", null, "😀 " + _toDisplayString(_ctx.t('Icon')), 1 /* TEXT */),
-                  _createElementVNode("div", _hoisted_157, [
+                  _createElementVNode("div", _hoisted_158, [
                     _createElementVNode("button", {
                       type: "button",
                       class: _normalizeClass(["iconpick-cur", {open: _ctx.iconPickerOpen}]),
                       onClick: _cache[54] || (_cache[54] = _withModifiers((...args) => (_ctx.openIconPicker && _ctx.openIconPicker(...args)), ["stop"])),
                       title: _ctx.t('Click to choose an icon')
-                    }, _toDisplayString(_ctx.collForm.icon || '🧮'), 11 /* TEXT, CLASS, PROPS */, _hoisted_158),
+                    }, _toDisplayString(_ctx.collForm.icon || '🧮'), 11 /* TEXT, CLASS, PROPS */, _hoisted_159),
                     _withDirectives(_createElementVNode("input", {
                       "onUpdate:modelValue": _cache[55] || (_cache[55] = $event => ((_ctx.collForm.icon) = $event)),
                       maxlength: "16",
                       placeholder: _ctx.t('Emoji')
-                    }, null, 8 /* PROPS */, _hoisted_159), [
+                    }, null, 8 /* PROPS */, _hoisted_160), [
                       [_vModelText, _ctx.collForm.icon]
                     ]),
                     (_ctx.iconPickerOpen)
@@ -3638,10 +4075,10 @@ return function render(_ctx, _cache) {
                             class: "emoji-search",
                             "onUpdate:modelValue": _cache[56] || (_cache[56] = $event => ((_ctx.emojiQuery) = $event)),
                             placeholder: _ctx.t('Search emoji')
-                          }, null, 8 /* PROPS */, _hoisted_160), [
+                          }, null, 8 /* PROPS */, _hoisted_161), [
                             [_vModelText, _ctx.emojiQuery]
                           ]),
-                          _createElementVNode("div", _hoisted_161, [
+                          _createElementVNode("div", _hoisted_162, [
                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.iconGroupsAll, (g) => {
                               return (_openBlock(), _createElementBlock("button", {
                                 type: "button",
@@ -3649,17 +4086,17 @@ return function render(_ctx, _cache) {
                                 key: g.key,
                                 title: _ctx.t(g.key),
                                 onClick: $event => {_ctx.emojiTab = g.key; _ctx.emojiQuery = ''}
-                              }, _toDisplayString(g.tab), 11 /* TEXT, CLASS, PROPS */, _hoisted_162))
+                              }, _toDisplayString(g.tab), 11 /* TEXT, CLASS, PROPS */, _hoisted_163))
                             }), 128 /* KEYED_FRAGMENT */))
                           ]),
-                          _createElementVNode("div", _hoisted_163, [
-                            _createElementVNode("div", _hoisted_164, _toDisplayString(_ctx.emojiQuery ? _ctx.t('{n} items', {n: _ctx.emojiShown.length}) : _ctx.t(_ctx.emojiTab)), 1 /* TEXT */),
+                          _createElementVNode("div", _hoisted_164, [
+                            _createElementVNode("div", _hoisted_165, _toDisplayString(_ctx.emojiQuery ? _ctx.t('{n} items', {n: _ctx.emojiShown.length}) : _ctx.t(_ctx.emojiTab)), 1 /* TEXT */),
                             (_ctx.emojiLoading)
-                              ? (_openBlock(), _createElementBlock("div", _hoisted_165, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("div", _hoisted_166, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                               : (!_ctx.emojiShown.length)
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_166, _toDisplayString(_ctx.t('No matching emoji')), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("div", _hoisted_167, _toDisplayString(_ctx.t('No matching emoji')), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
-                            _createElementVNode("div", _hoisted_167, [
+                            _createElementVNode("div", _hoisted_168, [
                               (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.emojiShown, (em) => {
                                 return (_openBlock(), _createElementBlock("button", {
                                   type: "button",
@@ -3667,7 +4104,7 @@ return function render(_ctx, _cache) {
                                   key: em,
                                   onClick: $event => {_ctx.collForm.icon = em; _ctx.iconPickerOpen = false},
                                   title: _ctx.emojiName(em)
-                                }, _toDisplayString(em), 11 /* TEXT, CLASS, PROPS */, _hoisted_168))
+                                }, _toDisplayString(em), 11 /* TEXT, CLASS, PROPS */, _hoisted_169))
                               }), 128 /* KEYED_FRAGMENT */))
                             ])
                           ])
@@ -3694,59 +4131,59 @@ return function render(_ctx, _cache) {
                       "aria-expanded": _ctx.shareExpanded ? 'true' : 'false',
                       onClick: _cache[59] || (_cache[59] = $event => (_ctx.shareExpanded = !_ctx.shareExpanded))
                     }, [
-                      _createElementVNode("span", _hoisted_170, "👥 " + _toDisplayString(_ctx.t('Share settings')), 1 /* TEXT */),
-                      _createElementVNode("span", _hoisted_171, [
-                        _createElementVNode("span", _hoisted_172, _toDisplayString(_ctx.shareExpanded ? '▼' : '▶'), 1 /* TEXT */),
+                      _createElementVNode("span", _hoisted_171, "👥 " + _toDisplayString(_ctx.t('Share settings')), 1 /* TEXT */),
+                      _createElementVNode("span", _hoisted_172, [
+                        _createElementVNode("span", _hoisted_173, _toDisplayString(_ctx.shareExpanded ? '▼' : '▶'), 1 /* TEXT */),
                         (!_ctx.shareExpanded)
-                          ? (_openBlock(), _createElementBlock("span", _hoisted_173, _toDisplayString(_ctx.t('Click to expand')), 1 /* TEXT */))
+                          ? (_openBlock(), _createElementBlock("span", _hoisted_174, _toDisplayString(_ctx.t('Click to expand')), 1 /* TEXT */))
                           : _createCommentVNode("v-if", true)
                       ]),
                       (_ctx.sharePanel.shares.length)
-                        ? (_openBlock(), _createElementBlock("span", _hoisted_174, _toDisplayString(_ctx.sharePanel.shares.length), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("span", _hoisted_175, _toDisplayString(_ctx.sharePanel.shares.length), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true)
-                    ], 8 /* PROPS */, _hoisted_169),
-                    _withDirectives(_createElementVNode("div", _hoisted_175, [
+                    ], 8 /* PROPS */, _hoisted_170),
+                    _withDirectives(_createElementVNode("div", _hoisted_176, [
                       (_ctx.sharePanel.shares.length)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_176, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_177, [
                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.sharePanel.shares, (s) => {
                               return (_openBlock(), _createElementBlock("div", {
                                 key: s.recipient_uid,
                                 class: "share-row"
                               }, [
-                                _createElementVNode("span", _hoisted_177, _toDisplayString(s.recipient_name || s.recipient_uid), 1 /* TEXT */),
+                                _createElementVNode("span", _hoisted_178, _toDisplayString(s.recipient_name || s.recipient_uid), 1 /* TEXT */),
                                 _createElementVNode("select", {
                                   class: "share-perm",
                                   value: s.perm,
                                   onChange: $event => (_ctx.changeSharePerm(s, $event.target.value))
                                 }, [
-                                  _createElementVNode("option", _hoisted_179, _toDisplayString(_ctx.t('View')), 1 /* TEXT */),
-                                  _createElementVNode("option", _hoisted_180, _toDisplayString(_ctx.t('Edit')), 1 /* TEXT */),
-                                  _createElementVNode("option", _hoisted_181, _toDisplayString(_ctx.t('Delete')), 1 /* TEXT */)
-                                ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_178),
+                                  _createElementVNode("option", _hoisted_180, _toDisplayString(_ctx.t('View')), 1 /* TEXT */),
+                                  _createElementVNode("option", _hoisted_181, _toDisplayString(_ctx.t('Edit')), 1 /* TEXT */),
+                                  _createElementVNode("option", _hoisted_182, _toDisplayString(_ctx.t('Delete')), 1 /* TEXT */)
+                                ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_179),
                                 _createElementVNode("button", {
                                   type: "button",
                                   class: "icon-btn",
                                   onClick: $event => (_ctx.removeShare(s)),
                                   title: _ctx.t('Remove share')
-                                }, "🗑", 8 /* PROPS */, _hoisted_182)
+                                }, "🗑", 8 /* PROPS */, _hoisted_183)
                               ]))
                             }), 128 /* KEYED_FRAGMENT */))
                           ]))
                         : _createCommentVNode("v-if", true),
-                      _createElementVNode("div", _hoisted_183, [
-                        _createElementVNode("div", _hoisted_184, [
+                      _createElementVNode("div", _hoisted_184, [
+                        _createElementVNode("div", _hoisted_185, [
                           (!_ctx.sharePanel.recipient)
-                            ? (_openBlock(), _createElementBlock("div", _hoisted_185, [
+                            ? (_openBlock(), _createElementBlock("div", _hoisted_186, [
                                 _withDirectives(_createElementVNode("input", {
                                   "onUpdate:modelValue": _cache[60] || (_cache[60] = $event => ((_ctx.sharePanel.q) = $event)),
                                   onInput: _cache[61] || (_cache[61] = (...args) => (_ctx.searchShareUsers && _ctx.searchShareUsers(...args))),
                                   placeholder: _ctx.t('Search users to share with…'),
                                   autocomplete: "off"
-                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_186), [
+                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_187), [
                                   [_vModelText, _ctx.sharePanel.q]
                                 ]),
                                 (_ctx.sharePanel.results.length)
-                                  ? (_openBlock(), _createElementBlock("div", _hoisted_187, [
+                                  ? (_openBlock(), _createElementBlock("div", _hoisted_188, [
                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.sharePanel.results, (u) => {
                                         return (_openBlock(), _createElementBlock("button", {
                                           type: "button",
@@ -3755,16 +4192,16 @@ return function render(_ctx, _cache) {
                                           onClick: $event => (_ctx.pickShareUser(u))
                                         }, [
                                           _createTextVNode(_toDisplayString(u.name) + " ", 1 /* TEXT */),
-                                          _createElementVNode("span", _hoisted_189, "(" + _toDisplayString(u.uid) + ")", 1 /* TEXT */)
-                                        ], 8 /* PROPS */, _hoisted_188))
+                                          _createElementVNode("span", _hoisted_190, "(" + _toDisplayString(u.uid) + ")", 1 /* TEXT */)
+                                        ], 8 /* PROPS */, _hoisted_189))
                                       }), 128 /* KEYED_FRAGMENT */))
                                     ]))
                                   : _createCommentVNode("v-if", true)
                               ]))
-                            : (_openBlock(), _createElementBlock("div", _hoisted_190, [
-                                _createElementVNode("span", _hoisted_191, [
+                            : (_openBlock(), _createElementBlock("div", _hoisted_191, [
+                                _createElementVNode("span", _hoisted_192, [
                                   _createTextVNode(_toDisplayString(_ctx.sharePanel.recipientName) + " ", 1 /* TEXT */),
-                                  _createElementVNode("span", _hoisted_192, "(" + _toDisplayString(_ctx.sharePanel.recipient) + ")", 1 /* TEXT */)
+                                  _createElementVNode("span", _hoisted_193, "(" + _toDisplayString(_ctx.sharePanel.recipient) + ")", 1 /* TEXT */)
                                 ]),
                                 _createElementVNode("button", {
                                   type: "button",
@@ -3777,8 +4214,8 @@ return function render(_ctx, _cache) {
                             title: _ctx.t('Permission'),
                             onClick: _cache[64] || (_cache[64] = _withModifiers($event => (_ctx.permOpen = !_ctx.permOpen), ["stop"]))
                           }, [
-                            _createElementVNode("span", _hoisted_194, _toDisplayString(_ctx.permLabel), 1 /* TEXT */),
-                            _hoisted_195,
+                            _createElementVNode("span", _hoisted_195, _toDisplayString(_ctx.permLabel), 1 /* TEXT */),
+                            _hoisted_196,
                             (_ctx.permOpen)
                               ? (_openBlock(), _createElementBlock("div", {
                                   key: 0,
@@ -3791,11 +4228,11 @@ return function render(_ctx, _cache) {
                                       key: o.v,
                                       class: _normalizeClass(["perm-opt", {sel: _ctx.sharePanel.perm === o.v}]),
                                       onClick: $event => {_ctx.sharePanel.perm = o.v; _ctx.permOpen = false}
-                                    }, _toDisplayString(o.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_196))
+                                    }, _toDisplayString(o.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_197))
                                   }), 128 /* KEYED_FRAGMENT */))
                                 ]))
                               : _createCommentVNode("v-if", true)
-                          ], 10 /* CLASS, PROPS */, _hoisted_193),
+                          ], 10 /* CLASS, PROPS */, _hoisted_194),
                           (_ctx.permOpen)
                             ? (_openBlock(), _createElementBlock("div", {
                                 key: 2,
@@ -3805,14 +4242,14 @@ return function render(_ctx, _cache) {
                             : _createCommentVNode("v-if", true)
                         ]),
                         (_ctx.sharePanel.err)
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_197, _toDisplayString(_ctx.sharePanel.err), 1 /* TEXT */))
+                          ? (_openBlock(), _createElementBlock("div", _hoisted_198, _toDisplayString(_ctx.sharePanel.err), 1 /* TEXT */))
                           : _createCommentVNode("v-if", true),
                         _createElementVNode("button", {
                           type: "button",
                           class: "btn sm primary",
                           disabled: !_ctx.sharePanel.recipient || _ctx.sharePanel.busy,
                           onClick: _cache[66] || (_cache[66] = (...args) => (_ctx.addShare && _ctx.addShare(...args)))
-                        }, _toDisplayString(_ctx.t('Share')), 9 /* TEXT, PROPS */, _hoisted_198)
+                        }, _toDisplayString(_ctx.t('Share')), 9 /* TEXT, PROPS */, _hoisted_199)
                       ])
                     ], 512 /* NEED_PATCH */), [
                       [_vShow, _ctx.shareExpanded]
@@ -3820,7 +4257,7 @@ return function render(_ctx, _cache) {
                   ], 2 /* CLASS */))
                 : _createCommentVNode("v-if", true),
               (_ctx.collForm.id)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_199, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_200, [
                     _createElementVNode("label", null, "📤 " + _toDisplayString(_ctx.t('Export')), 1 /* TEXT */),
                     _createElementVNode("div", null, [
                       _createElementVNode("button", {
@@ -3829,11 +4266,11 @@ return function render(_ctx, _cache) {
                         onClick: _cache[67] || (_cache[67] = (...args) => (_ctx.exportCollectionOds && _ctx.exportCollectionOds(...args)))
                       }, "📄 " + _toDisplayString(_ctx.t('Export to ODS (spreadsheet)')), 1 /* TEXT */)
                     ]),
-                    _createElementVNode("div", _hoisted_200, _toDisplayString(_ctx.t('Download this collection as an OpenDocument spreadsheet (.ods).')), 1 /* TEXT */)
+                    _createElementVNode("div", _hoisted_201, _toDisplayString(_ctx.t('Download this collection as an OpenDocument spreadsheet (.ods).')), 1 /* TEXT */)
                   ]))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_201, [
+            _createElementVNode("div", _hoisted_202, [
               (_ctx.collForm.id)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -3841,7 +4278,7 @@ return function render(_ctx, _cache) {
                     onClick: _cache[68] || (_cache[68] = (...args) => (_ctx.removeCollection && _ctx.removeCollection(...args)))
                   }, _toDisplayString(_ctx.t('Delete')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
-              _hoisted_202,
+              _hoisted_203,
               _createElementVNode("button", {
                 class: "btn",
                 onClick: _cache[69] || (_cache[69] = $event => (_ctx.modal=null))
@@ -3855,30 +4292,30 @@ return function render(_ctx, _cache) {
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.modal==='formula')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_203, [
-          _createElementVNode("div", _hoisted_204, [
-            _createElementVNode("div", _hoisted_205, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_204, [
+          _createElementVNode("div", _hoisted_205, [
+            _createElementVNode("div", _hoisted_206, [
               _createElementVNode("h3", null, _toDisplayString(_ctx.fForm.id ? _ctx.t('Edit formula') : _ctx.t('New formula')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[71] || (_cache[71] = $event => (_ctx.modal=null))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_206, [
-              _createElementVNode("div", _hoisted_207, [
+            _createElementVNode("div", _hoisted_207, [
+              _createElementVNode("div", _hoisted_208, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Title')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   class: "control",
                   "onUpdate:modelValue": _cache[72] || (_cache[72] = $event => ((_ctx.fForm.name) = $event)),
                   placeholder: _ctx.t('e.g. Selling price')
-                }, null, 8 /* PROPS */, _hoisted_208), [
+                }, null, 8 /* PROPS */, _hoisted_209), [
                   [_vModelText, _ctx.fForm.name]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_209, [
+              _createElementVNode("div", _hoisted_210, [
                 _createElementVNode("label", null, [
                   _createTextVNode(_toDisplayString(_ctx.t('Description')) + " ", 1 /* TEXT */),
-                  _createElementVNode("span", _hoisted_210, [
+                  _createElementVNode("span", _hoisted_211, [
                     _createElementVNode("button", {
                       type: "button",
                       class: _normalizeClass(["btn xs", {primary: !_ctx.mdPreview}]),
@@ -3898,16 +4335,16 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": _cache[75] || (_cache[75] = $event => ((_ctx.fForm.description) = $event)),
                       rows: "4",
                       placeholder: _ctx.t('Supports Markdown: **bold**, *italic*, lists, [links](https://…)')
-                    }, null, 8 /* PROPS */, _hoisted_211)), [
+                    }, null, 8 /* PROPS */, _hoisted_212)), [
                       [_vModelText, _ctx.fForm.description]
                     ])
                   : (_openBlock(), _createElementBlock("div", {
                       key: 1,
                       class: "fb-md-preview fb-md",
                       innerHTML: _ctx.md(_ctx.fForm.description) || '<span class="empty-hint sm">—</span>'
-                    }, null, 8 /* PROPS */, _hoisted_212))
+                    }, null, 8 /* PROPS */, _hoisted_213))
               ]),
-              _createElementVNode("div", _hoisted_213, [
+              _createElementVNode("div", _hoisted_214, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Expression')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   class: "control mono",
@@ -3918,8 +4355,8 @@ return function render(_ctx, _cache) {
                 }, null, 544 /* NEED_HYDRATION, NEED_PATCH */), [
                   [_vModelText, _ctx.fForm.expression]
                 ]),
-                _createElementVNode("p", _hoisted_214, _toDisplayString(_ctx.t('Give each unknown a name, then combine them with the buttons below. Example: price * (1 + tax / 100)')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_215, [
+                _createElementVNode("p", _hoisted_215, _toDisplayString(_ctx.t('Give each unknown a name, then combine them with the buttons below. Example: price * (1 + tax / 100)')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_216, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.pad, (grp) => {
                     return (_openBlock(), _createElementBlock("div", {
                       class: "fb-pad-row",
@@ -3931,20 +4368,20 @@ return function render(_ctx, _cache) {
                           class: "btn xs fb-pad-btn",
                           key: it.l,
                           onClick: $event => (_ctx.insertToken(it))
-                        }, _toDisplayString(it.l), 9 /* TEXT, PROPS */, _hoisted_216))
+                        }, _toDisplayString(it.l), 9 /* TEXT, PROPS */, _hoisted_217))
                       }), 128 /* KEYED_FRAGMENT */))
                     ]))
                   }), 128 /* KEYED_FRAGMENT */)),
                   (_ctx.fForm.variables.some(v => v.key))
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_217, [
-                        _createElementVNode("span", _hoisted_218, _toDisplayString(_ctx.t('Variables')), 1 /* TEXT */),
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_218, [
+                        _createElementVNode("span", _hoisted_219, _toDisplayString(_ctx.t('Variables')), 1 /* TEXT */),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fForm.variables.filter(x => x.key), (v) => {
                           return (_openBlock(), _createElementBlock("button", {
                             type: "button",
                             class: "btn xs fb-pad-btn var",
                             key: 'pv'+v.key,
                             onClick: $event => (_ctx.insertToken({t:v.key}))
-                          }, _toDisplayString(v.key), 9 /* TEXT, PROPS */, _hoisted_219))
+                          }, _toDisplayString(v.key), 9 /* TEXT, PROPS */, _hoisted_220))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]))
                     : _createCommentVNode("v-if", true)
@@ -3954,21 +4391,21 @@ return function render(_ctx, _cache) {
                       key: 0,
                       class: "fb-expr-preview",
                       innerHTML: _ctx.mathml(_ctx.fForm.expression)
-                    }, null, 8 /* PROPS */, _hoisted_220))
+                    }, null, 8 /* PROPS */, _hoisted_221))
                   : _createCommentVNode("v-if", true),
-                _createElementVNode("div", _hoisted_221, [
+                _createElementVNode("div", _hoisted_222, [
                   _createElementVNode("button", {
                     type: "button",
                     class: "btn xs",
                     onClick: _cache[78] || (_cache[78] = $event => (_ctx.showFuncs = !_ctx.showFuncs))
                   }, "📖 " + _toDisplayString(_ctx.showFuncs ? _ctx.t('Hide the function list') : _ctx.t('Functions you can use')), 1 /* TEXT */),
                   (_ctx.showFuncs)
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_222, [
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_223, [
                         _withDirectives(_createElementVNode("input", {
                           class: "control",
                           "onUpdate:modelValue": _cache[79] || (_cache[79] = $event => ((_ctx.funcQuery) = $event)),
                           placeholder: _ctx.t('Search functions')
-                        }, null, 8 /* PROPS */, _hoisted_223), [
+                        }, null, 8 /* PROPS */, _hoisted_224), [
                           [_vModelText, _ctx.funcQuery]
                         ]),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.funcGroups, (grp) => {
@@ -3976,7 +4413,7 @@ return function render(_ctx, _cache) {
                             class: "fb-funcs-group",
                             key: grp.g
                           }, [
-                            _createElementVNode("div", _hoisted_224, _toDisplayString(_ctx.t(grp.g)), 1 /* TEXT */),
+                            _createElementVNode("div", _hoisted_225, _toDisplayString(_ctx.t(grp.g)), 1 /* TEXT */),
                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(grp.items, (it) => {
                               return (_openBlock(), _createElementBlock("button", {
                                 type: "button",
@@ -3987,7 +4424,7 @@ return function render(_ctx, _cache) {
                               }, [
                                 _createElementVNode("code", null, _toDisplayString(it.s), 1 /* TEXT */),
                                 _createElementVNode("span", null, _toDisplayString(_ctx.t(it.d)), 1 /* TEXT */)
-                              ], 8 /* PROPS */, _hoisted_225))
+                              ], 8 /* PROPS */, _hoisted_226))
                             }), 128 /* KEYED_FRAGMENT */))
                           ]))
                         }), 128 /* KEYED_FRAGMENT */))
@@ -3996,11 +4433,11 @@ return function render(_ctx, _cache) {
                 ])
               ]),
               (_ctx.fForm.exprError)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_226, [
-                    _createElementVNode("span", _hoisted_227, "⚠ " + _toDisplayString(_ctx.te(_ctx.fForm.exprError)), 1 /* TEXT */)
+                ? (_openBlock(), _createElementBlock("div", _hoisted_227, [
+                    _createElementVNode("span", _hoisted_228, "⚠ " + _toDisplayString(_ctx.te(_ctx.fForm.exprError)), 1 /* TEXT */)
                   ]))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("div", _hoisted_228, [
+              _createElementVNode("div", _hoisted_229, [
                 _createElementVNode("label", null, [
                   _createTextVNode(_toDisplayString(_ctx.t('Variables')) + " ", 1 /* TEXT */),
                   _createElementVNode("button", {
@@ -4018,14 +4455,14 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": $event => ((v.key) = $event),
                       placeholder: _ctx.t('key'),
                       style: {"width":"110px"}
-                    }, null, 8 /* PROPS */, _hoisted_229), [
+                    }, null, 8 /* PROPS */, _hoisted_230), [
                       [_vModelText, v.key]
                     ]),
                     _withDirectives(_createElementVNode("input", {
                       class: "control",
                       "onUpdate:modelValue": $event => ((v.label) = $event),
                       placeholder: _ctx.t('label')
-                    }, null, 8 /* PROPS */, _hoisted_230), [
+                    }, null, 8 /* PROPS */, _hoisted_231), [
                       [_vModelText, v.label]
                     ]),
                     _withDirectives(_createElementVNode("input", {
@@ -4033,7 +4470,7 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": $event => ((v.unit) = $event),
                       placeholder: _ctx.t('unit'),
                       style: {"width":"80px"}
-                    }, null, 8 /* PROPS */, _hoisted_231), [
+                    }, null, 8 /* PROPS */, _hoisted_232), [
                       [_vModelText, v.unit]
                     ]),
                     _withDirectives(_createElementVNode("select", {
@@ -4042,11 +4479,11 @@ return function render(_ctx, _cache) {
                       style: {"width":"96px"},
                       title: _ctx.t('What this variable holds')
                     }, [
-                      _createElementVNode("option", _hoisted_233, _toDisplayString(_ctx.t('Number')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_234, _toDisplayString(_ctx.t('List')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_235, _toDisplayString(_ctx.t('Matrix')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_236, _toDisplayString(_ctx.t('Complex')), 1 /* TEXT */)
-                    ], 8 /* PROPS */, _hoisted_232), [
+                      _createElementVNode("option", _hoisted_234, _toDisplayString(_ctx.t('Number')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_235, _toDisplayString(_ctx.t('List')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_236, _toDisplayString(_ctx.t('Matrix')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_237, _toDisplayString(_ctx.t('Complex')), 1 /* TEXT */)
+                    ], 8 /* PROPS */, _hoisted_233), [
                       [_vModelSelect, v.type]
                     ]),
                     _withDirectives(_createElementVNode("input", {
@@ -4056,13 +4493,13 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": $event => ((v.default) = $event),
                       placeholder: _ctx.t('default'),
                       style: {"width":"110px"}
-                    }, null, 8 /* PROPS */, _hoisted_237), [
+                    }, null, 8 /* PROPS */, _hoisted_238), [
                       [_vModelDynamic, v.default]
                     ]),
                     _createElementVNode("button", {
                       class: "btn xs danger",
                       onClick: $event => (_ctx.fForm.variables.splice(idx,1))
-                    }, "✕", 8 /* PROPS */, _hoisted_238)
+                    }, "✕", 8 /* PROPS */, _hoisted_239)
                   ]))
                 }), 128 /* KEYED_FRAGMENT */)),
                 _createElementVNode("button", {
@@ -4070,7 +4507,7 @@ return function render(_ctx, _cache) {
                   onClick: _cache[81] || (_cache[81] = $event => (_ctx.fForm.variables.push({key:'',label:'',unit:'',default:'',type:''})))
                 }, "＋ " + _toDisplayString(_ctx.t('Add variable')), 1 /* TEXT */)
               ]),
-              _createElementVNode("div", _hoisted_239, [
+              _createElementVNode("div", _hoisted_240, [
                 _createElementVNode("span", null, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Result unit')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
@@ -4100,7 +4537,7 @@ return function render(_ctx, _cache) {
                   ])
                 ])
               ]),
-              _createElementVNode("div", _hoisted_240, [
+              _createElementVNode("div", _hoisted_241, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Notes')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("textarea", {
                   class: "control",
@@ -4111,7 +4548,12 @@ return function render(_ctx, _cache) {
                 ])
               ])
             ]),
-            _createElementVNode("div", _hoisted_241, [
+            (_ctx.fForm.saveError)
+              ? (_openBlock(), _createElementBlock("div", _hoisted_242, [
+                  _createElementVNode("span", _hoisted_243, "⚠ " + _toDisplayString(_ctx.fForm.saveError), 1 /* TEXT */)
+                ]))
+              : _createCommentVNode("v-if", true),
+            _createElementVNode("div", _hoisted_244, [
               (_ctx.fForm.id)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -4120,7 +4562,7 @@ return function render(_ctx, _cache) {
                     onClick: _cache[85] || (_cache[85] = $event => (_ctx.openVersions(_ctx.fForm.id)))
                   }, "🕐 " + _toDisplayString(_ctx.t('Versions')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
-              _hoisted_242,
+              _hoisted_245,
               _createElementVNode("button", {
                 class: "btn",
                 onClick: _cache[86] || (_cache[86] = $event => (_ctx.modal=null))
@@ -4140,38 +4582,38 @@ return function render(_ctx, _cache) {
           class: "modal-mask",
           onClick: _cache[90] || (_cache[90] = _withModifiers($event => (_ctx.vers.open=false), ["self"]))
         }, [
-          _createElementVNode("div", _hoisted_243, [
-            _createElementVNode("div", _hoisted_244, [
+          _createElementVNode("div", _hoisted_246, [
+            _createElementVNode("div", _hoisted_247, [
               _createElementVNode("h3", null, _toDisplayString(_ctx.t('Versions of “{name}”', {name: _ctx.vers.title})), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[88] || (_cache[88] = $event => (_ctx.vers.open=false))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_245, [
+            _createElementVNode("div", _hoisted_248, [
               (!_ctx.vers.list.length)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_246, _toDisplayString(_ctx.t('None yet. One is kept each time the formula is edited, if versions are switched on in the settings.')), 1 /* TEXT */))
-                : (_openBlock(), _createElementBlock("ol", _hoisted_247, [
+                ? (_openBlock(), _createElementBlock("p", _hoisted_249, _toDisplayString(_ctx.t('None yet. One is kept each time the formula is edited, if versions are switched on in the settings.')), 1 /* TEXT */))
+                : (_openBlock(), _createElementBlock("ol", _hoisted_250, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.vers.list, (v) => {
                       return (_openBlock(), _createElementBlock("li", {
                         key: v.number,
                         style: {"display":"flex","align-items":"center","gap":"10px","padding":"6px 0","border-bottom":"1px solid var(--border)"}
                       }, [
-                        _createElementVNode("span", _hoisted_248, "#" + _toDisplayString(String(v.number).padStart(2,'0')), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_249, _toDisplayString(_ctx.fmtVerTime(v.created_at)), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_250, _toDisplayString(v.size) + " B", 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_251, "#" + _toDisplayString(String(v.number).padStart(2,'0')), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_252, _toDisplayString(_ctx.fmtVerTime(v.created_at)), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_253, _toDisplayString(v.size) + " B", 1 /* TEXT */),
                         _createElementVNode("button", {
                           type: "button",
                           class: "btn xs",
                           onClick: $event => (_ctx.restoreVersion(v.number))
-                        }, _toDisplayString(_ctx.t('Put this one back')), 9 /* TEXT, PROPS */, _hoisted_251)
+                        }, _toDisplayString(_ctx.t('Put this one back')), 9 /* TEXT, PROPS */, _hoisted_254)
                       ]))
                     }), 128 /* KEYED_FRAGMENT */))
                   ])),
-              _createElementVNode("p", _hoisted_252, _toDisplayString(_ctx.t('Putting a version back keeps what is there now as a version of its own, so it can be undone the same way.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_255, _toDisplayString(_ctx.t('Putting a version back keeps what is there now as a version of its own, so it can be undone the same way.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_253, [
-              _hoisted_254,
+            _createElementVNode("div", _hoisted_256, [
+              _hoisted_257,
               _createElementVNode("button", {
                 type: "button",
                 class: "btn primary",
@@ -4187,25 +4629,25 @@ return function render(_ctx, _cache) {
           class: "modal-mask",
           onClick: _cache[95] || (_cache[95] = _withModifiers($event => (_ctx.modal=null), ["self"]))
         }, [
-          _createElementVNode("div", _hoisted_255, [
-            _createElementVNode("div", _hoisted_256, [
+          _createElementVNode("div", _hoisted_258, [
+            _createElementVNode("div", _hoisted_259, [
               _createElementVNode("h3", null, "📐 " + _toDisplayString(_ctx.t('Formula templates')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[91] || (_cache[91] = $event => (_ctx.modal=null))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_257, [
-              _createElementVNode("p", _hoisted_258, _toDisplayString(_ctx.t('Add a ready-made formula to the current collection.')), 1 /* TEXT */),
-              _createElementVNode("div", _hoisted_259, [
-                _hoisted_260,
+            _createElementVNode("div", _hoisted_260, [
+              _createElementVNode("p", _hoisted_261, _toDisplayString(_ctx.t('Add a ready-made formula to the current collection.')), 1 /* TEXT */),
+              _createElementVNode("div", _hoisted_262, [
+                _hoisted_263,
                 _withDirectives(_createElementVNode("input", {
                   class: "control",
                   type: "search",
                   "onUpdate:modelValue": _cache[92] || (_cache[92] = $event => ((_ctx.tplSearch) = $event)),
                   placeholder: _ctx.t('Search templates (name, category, formula)…'),
                   autocomplete: "off"
-                }, null, 8 /* PROPS */, _hoisted_261), [
+                }, null, 8 /* PROPS */, _hoisted_264), [
                   [_vModelText, _ctx.tplSearch]
                 ]),
                 (_ctx.tplSearch)
@@ -4215,24 +4657,24 @@ return function render(_ctx, _cache) {
                       class: "tpl-search-clear",
                       onClick: _cache[93] || (_cache[93] = $event => (_ctx.tplSearch='')),
                       title: _ctx.t('Clear')
-                    }, "✕", 8 /* PROPS */, _hoisted_262))
+                    }, "✕", 8 /* PROPS */, _hoisted_265))
                   : _createCommentVNode("v-if", true),
-                _createElementVNode("span", _hoisted_263, _toDisplayString(_ctx.templateMatchCount), 1 /* TEXT */)
+                _createElementVNode("span", _hoisted_266, _toDisplayString(_ctx.templateMatchCount), 1 /* TEXT */)
               ]),
               (!_ctx.tplIndexLoaded)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_264, _toDisplayString(_ctx.t('Loading templates…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_267, _toDisplayString(_ctx.t('Loading templates…')), 1 /* TEXT */))
                 : (!_ctx.templateTree.length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_265, _toDisplayString(_ctx.t('No templates match your search.')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_268, _toDisplayString(_ctx.t('No templates match your search.')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
-              _createElementVNode("div", _hoisted_266, [
+              _createElementVNode("div", _hoisted_269, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.templateTree, (G) => {
                   return (_openBlock(), _createElementBlock(_Fragment, {
                     key: G.g
                   }, [
-                    _createElementVNode("h4", _hoisted_267, [
-                      _createElementVNode("span", _hoisted_268, _toDisplayString(G.i), 1 /* TEXT */),
+                    _createElementVNode("h4", _hoisted_270, [
+                      _createElementVNode("span", _hoisted_271, _toDisplayString(G.i), 1 /* TEXT */),
                       _createTextVNode(_toDisplayString(_ctx.t(G.g)), 1 /* TEXT */),
-                      _createElementVNode("span", _hoisted_269, _toDisplayString(G.n), 1 /* TEXT */)
+                      _createElementVNode("span", _hoisted_272, _toDisplayString(G.n), 1 /* TEXT */)
                     ]),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(G.subs, (g) => {
                       return (_openBlock(), _createElementBlock("div", {
@@ -4245,47 +4687,47 @@ return function render(_ctx, _cache) {
                           onClick: $event => (_ctx.toggleGroup(g.cat)),
                           "aria-expanded": _ctx.isGroupOpen(g.cat) ? 'true' : 'false'
                         }, [
-                          _hoisted_271,
-                          _createElementVNode("span", _hoisted_272, _toDisplayString(_ctx.catIcon(g.cat)), 1 /* TEXT */),
-                          _createElementVNode("span", _hoisted_273, _toDisplayString(_ctx.t(g.cat)), 1 /* TEXT */),
-                          _createElementVNode("span", _hoisted_274, _toDisplayString(g.items.length), 1 /* TEXT */)
-                        ], 8 /* PROPS */, _hoisted_270),
+                          _hoisted_274,
+                          _createElementVNode("span", _hoisted_275, _toDisplayString(_ctx.catIcon(g.cat)), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_276, _toDisplayString(_ctx.t(g.cat)), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_277, _toDisplayString(g.items.length), 1 /* TEXT */)
+                        ], 8 /* PROPS */, _hoisted_273),
                         (_ctx.isGroupOpen(g.cat))
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_275, [
+                          ? (_openBlock(), _createElementBlock("div", _hoisted_278, [
                               (!_ctx.tplCache[g.cat])
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_276, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_279, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
                               (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.catItems(g), (tp) => {
                                 return (_openBlock(), _createElementBlock("div", {
                                   class: "tpl-card",
                                   key: tp.name
                                 }, [
-                                  _createElementVNode("div", _hoisted_277, [
+                                  _createElementVNode("div", _hoisted_280, [
                                     _createElementVNode("button", {
                                       class: "tpl-add",
                                       onClick: $event => (_ctx.addTemplate(tp)),
                                       title: _ctx.t('Add'),
                                       "aria-label": _ctx.t('Add')
-                                    }, "＋", 8 /* PROPS */, _hoisted_278),
-                                    _createElementVNode("div", _hoisted_279, _toDisplayString(_ctx.t(tp.name)), 1 /* TEXT */),
+                                    }, "＋", 8 /* PROPS */, _hoisted_281),
+                                    _createElementVNode("div", _hoisted_282, _toDisplayString(_ctx.t(tp.name)), 1 /* TEXT */),
                                     (_ctx.isReversible(tp))
                                       ? (_openBlock(), _createElementBlock("span", {
                                           key: 0,
                                           class: "badge-outline",
                                           title: _ctx.t('This formula can be reverse-calculated (solve for a variable from the result).')
-                                        }, "⇄ " + _toDisplayString(_ctx.t('Reversible')), 9 /* TEXT, PROPS */, _hoisted_280))
+                                        }, "⇄ " + _toDisplayString(_ctx.t('Reversible')), 9 /* TEXT, PROPS */, _hoisted_283))
                                       : _createCommentVNode("v-if", true)
                                   ]),
                                   _createElementVNode("div", {
                                     class: "tpl-expr",
                                     innerHTML: _ctx.mathml(tp.expression)
-                                  }, null, 8 /* PROPS */, _hoisted_281),
+                                  }, null, 8 /* PROPS */, _hoisted_284),
                                   (tp.description)
                                     ? (_openBlock(), _createElementBlock("div", {
                                         key: 0,
                                         class: "tpl-desc fb-md",
                                         innerHTML: _ctx.md(_ctx.t(tp.description))
-                                      }, null, 8 /* PROPS */, _hoisted_282))
+                                      }, null, 8 /* PROPS */, _hoisted_285))
                                     : _createCommentVNode("v-if", true)
                                 ]))
                               }), 128 /* KEYED_FRAGMENT */))
@@ -4297,8 +4739,8 @@ return function render(_ctx, _cache) {
                 }), 128 /* KEYED_FRAGMENT */))
               ])
             ]),
-            _createElementVNode("div", _hoisted_283, [
-              _hoisted_284,
+            _createElementVNode("div", _hoisted_286, [
+              _hoisted_287,
               _createElementVNode("button", {
                 class: "btn",
                 onClick: _cache[94] || (_cache[94] = $event => (_ctx.modal=null))
@@ -4308,21 +4750,21 @@ return function render(_ctx, _cache) {
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.modal==='tplsettings')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_285, [
-          _createElementVNode("div", _hoisted_286, [
-            _createElementVNode("div", _hoisted_287, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_288, [
+          _createElementVNode("div", _hoisted_289, [
+            _createElementVNode("div", _hoisted_290, [
               _createElementVNode("h3", null, "📐 " + _toDisplayString(_ctx.t('Template settings')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[96] || (_cache[96] = (...args) => (_ctx.closeTplSettings && _ctx.closeTplSettings(...args))),
                 title: _ctx.t('Cancel')
-              }, "✕", 8 /* PROPS */, _hoisted_288)
+              }, "✕", 8 /* PROPS */, _hoisted_291)
             ]),
-            _createElementVNode("div", _hoisted_289, [
-              _createElementVNode("p", _hoisted_290, _toDisplayString(_ctx.t('Untick the templates you do not want to see. Hidden templates do not appear in the template list or its search.')), 1 /* TEXT */),
-              _createElementVNode("div", _hoisted_291, [
+            _createElementVNode("div", _hoisted_292, [
+              _createElementVNode("p", _hoisted_293, _toDisplayString(_ctx.t('Untick the templates you do not want to see. Hidden templates do not appear in the template list or its search.')), 1 /* TEXT */),
+              _createElementVNode("div", _hoisted_294, [
                 _createElementVNode("span", null, _toDisplayString(_ctx.t('Shown: {n} of {total}', { n: _ctx.tplSetShown, total: _ctx.tplIndex.length })), 1 /* TEXT */),
-                _hoisted_292,
+                _hoisted_295,
                 _createElementVNode("button", {
                   type: "button",
                   class: "btn sm fb-tplset-all",
@@ -4330,29 +4772,29 @@ return function render(_ctx, _cache) {
                 }, _toDisplayString(_ctx.t('Show all')), 1 /* TEXT */)
               ]),
               (!_ctx.tplIndexLoaded)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_293, _toDisplayString(_ctx.t('Loading templates…')), 1 /* TEXT */))
-                : (_openBlock(), _createElementBlock("div", _hoisted_294, [
+                ? (_openBlock(), _createElementBlock("p", _hoisted_296, _toDisplayString(_ctx.t('Loading templates…')), 1 /* TEXT */))
+                : (_openBlock(), _createElementBlock("div", _hoisted_297, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.tplSetTree, (G) => {
                       return (_openBlock(), _createElementBlock("div", {
                         class: "fb-tplset-g",
                         key: G.g
                       }, [
-                        _createElementVNode("div", _hoisted_295, [
+                        _createElementVNode("div", _hoisted_298, [
                           _createElementVNode("button", {
                             type: "button",
                             class: "fb-tplset-fold",
                             onClick: $event => (_ctx.tplSetFold('g', G.g))
-                          }, _toDisplayString(_ctx.tplSet.openG[G.g] ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_296),
+                          }, _toDisplayString(_ctx.tplSet.openG[G.g] ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_299),
                           _createElementVNode("label", null, [
                             _createElementVNode("input", {
                               type: "checkbox",
                               checked: G.state === 'all',
                               ".indeterminate": G.state === 'some',
                               onChange: $event => (_ctx.tplSetToggle(G.names, $event.target.checked))
-                            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_297),
+                            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_300),
                             _createTextVNode(" " + _toDisplayString(G.i) + " " + _toDisplayString(_ctx.t(G.g)), 1 /* TEXT */)
                           ]),
-                          _createElementVNode("span", _hoisted_298, _toDisplayString(G.shown) + " / " + _toDisplayString(G.names.length), 1 /* TEXT */)
+                          _createElementVNode("span", _hoisted_301, _toDisplayString(G.shown) + " / " + _toDisplayString(G.names.length), 1 /* TEXT */)
                         ]),
                         (_ctx.tplSet.openG[G.g])
                           ? (_openBlock(true), _createElementBlock(_Fragment, { key: 0 }, _renderList(G.subs, (S) => {
@@ -4360,25 +4802,25 @@ return function render(_ctx, _cache) {
                                 class: "fb-tplset-s",
                                 key: S.cat
                               }, [
-                                _createElementVNode("div", _hoisted_299, [
+                                _createElementVNode("div", _hoisted_302, [
                                   _createElementVNode("button", {
                                     type: "button",
                                     class: "fb-tplset-fold",
                                     onClick: $event => (_ctx.tplSetFold('s', S.cat))
-                                  }, _toDisplayString(_ctx.tplSet.openS[S.cat] ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_300),
+                                  }, _toDisplayString(_ctx.tplSet.openS[S.cat] ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_303),
                                   _createElementVNode("label", null, [
                                     _createElementVNode("input", {
                                       type: "checkbox",
                                       checked: S.state === 'all',
                                       ".indeterminate": S.state === 'some',
                                       onChange: $event => (_ctx.tplSetToggle(S.names, $event.target.checked))
-                                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_301),
+                                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_304),
                                     _createTextVNode(" " + _toDisplayString(_ctx.catIcon(S.cat)) + " " + _toDisplayString(_ctx.t(S.cat)), 1 /* TEXT */)
                                   ]),
-                                  _createElementVNode("span", _hoisted_302, _toDisplayString(S.shown) + " / " + _toDisplayString(S.names.length), 1 /* TEXT */)
+                                  _createElementVNode("span", _hoisted_305, _toDisplayString(S.shown) + " / " + _toDisplayString(S.names.length), 1 /* TEXT */)
                                 ]),
                                 (_ctx.tplSet.openS[S.cat])
-                                  ? (_openBlock(), _createElementBlock("div", _hoisted_303, [
+                                  ? (_openBlock(), _createElementBlock("div", _hoisted_306, [
                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(S.names, (nm) => {
                                         return (_openBlock(), _createElementBlock("label", {
                                           class: "fb-tplset-row lvl2",
@@ -4388,7 +4830,7 @@ return function render(_ctx, _cache) {
                                             type: "checkbox",
                                             checked: !_ctx.tplSet.hid[nm],
                                             onChange: $event => (_ctx.tplSetToggle([nm], $event.target.checked))
-                                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_304),
+                                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_307),
                                           _createTextVNode(" " + _toDisplayString(_ctx.t(nm)), 1 /* TEXT */)
                                         ]))
                                       }), 128 /* KEYED_FRAGMENT */))
@@ -4401,8 +4843,8 @@ return function render(_ctx, _cache) {
                     }), 128 /* KEYED_FRAGMENT */))
                   ]))
             ]),
-            _createElementVNode("div", _hoisted_305, [
-              _hoisted_306,
+            _createElementVNode("div", _hoisted_308, [
+              _hoisted_309,
               _createElementVNode("button", {
                 class: "btn",
                 onClick: _cache[98] || (_cache[98] = (...args) => (_ctx.closeTplSettings && _ctx.closeTplSettings(...args)))
@@ -4416,14 +4858,14 @@ return function render(_ctx, _cache) {
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.modal==='settings')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_307, [
-          _createElementVNode("div", _hoisted_308, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_310, [
+          _createElementVNode("div", _hoisted_311, [
             _createCommentVNode(" The settings dialog looks the same in every Base-series app (the owner, 2026-10-04):\n             NetBase's is the reference -- a head that says whose settings these are, tabs with an\n             icon each, one heading per tab, the theme as three pictured cards, and a quiet line\n             of help under each control. "),
-            _createElementVNode("div", _hoisted_309, [
-              _hoisted_310,
+            _createElementVNode("div", _hoisted_312, [
+              _hoisted_313,
               _createElementVNode("div", null, [
                 _createElementVNode("strong", null, _toDisplayString(_ctx.t('Settings')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_311, _toDisplayString(_ctx.t('Applies to FormulaBase only, for your account.')), 1 /* TEXT */)
+                _createElementVNode("div", _hoisted_314, _toDisplayString(_ctx.t('Applies to FormulaBase only, for your account.')), 1 /* TEXT */)
               ]),
               _createElementVNode("button", {
                 type: "button",
@@ -4431,10 +4873,10 @@ return function render(_ctx, _cache) {
                 title: _ctx.t('Close'),
                 "aria-label": _ctx.t('Close'),
                 onClick: _cache[100] || (_cache[100] = (...args) => (_ctx.cancelSettings && _ctx.cancelSettings(...args)))
-              }, _hoisted_314, 8 /* PROPS */, _hoisted_312)
+              }, _hoisted_317, 8 /* PROPS */, _hoisted_315)
             ]),
-            _createElementVNode("div", _hoisted_315, [
-              _createElementVNode("div", _hoisted_316, [
+            _createElementVNode("div", _hoisted_318, [
+              _createElementVNode("div", _hoisted_319, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.settingsTabs, (s) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: s.id,
@@ -4445,17 +4887,17 @@ return function render(_ctx, _cache) {
                     title: _ctx.t(s.label),
                     onClick: $event => (_ctx.settingsTab = s.id)
                   }, [
-                    _createElementVNode("span", _hoisted_318, _toDisplayString(s.icon), 1 /* TEXT */),
+                    _createElementVNode("span", _hoisted_321, _toDisplayString(s.icon), 1 /* TEXT */),
                     _createTextVNode(_toDisplayString(_ctx.t(s.label)), 1 /* TEXT */)
-                  ], 10 /* CLASS, PROPS */, _hoisted_317))
+                  ], 10 /* CLASS, PROPS */, _hoisted_320))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_319, [
+              _withDirectives(_createElementVNode("section", _hoisted_322, [
                 _createElementVNode("h3", null, [
-                  _hoisted_320,
+                  _hoisted_323,
                   _createTextVNode(_toDisplayString(_ctx.t('Appearance and language')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_321, [
+                _createElementVNode("div", _hoisted_324, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.themeOptions, (opt) => {
                     return (_openBlock(), _createElementBlock("button", {
                       key: opt.id,
@@ -4465,39 +4907,39 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         class: _normalizeClass(["swatch", opt.id])
-                      }, _hoisted_326, 2 /* CLASS */),
+                      }, _hoisted_329, 2 /* CLASS */),
                       _createElementVNode("strong", null, _toDisplayString(_ctx.t(opt.label)), 1 /* TEXT */),
-                      _createElementVNode("span", _hoisted_327, _toDisplayString(_ctx.t(opt.hint)), 1 /* TEXT */),
+                      _createElementVNode("span", _hoisted_330, _toDisplayString(_ctx.t(opt.hint)), 1 /* TEXT */),
                       (_ctx.settingsForm.theme === opt.id)
-                        ? (_openBlock(), _createElementBlock("span", _hoisted_328, "✓"))
+                        ? (_openBlock(), _createElementBlock("span", _hoisted_331, "✓"))
                         : _createCommentVNode("v-if", true)
-                    ], 10 /* CLASS, PROPS */, _hoisted_322))
+                    ], 10 /* CLASS, PROPS */, _hoisted_325))
                   }), 128 /* KEYED_FRAGMENT */))
                 ]),
-                _createElementVNode("p", _hoisted_329, _toDisplayString(_ctx.t('Saved to your account, so it follows you to every browser you sign in from.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_332, _toDisplayString(_ctx.t('Saved to your account, so it follows you to every browser you sign in from.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Language')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_330, [
+                _createElementVNode("label", _hoisted_333, [
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[101] || (_cache[101] = $event => ((_ctx.settingsForm.language) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_331, _toDisplayString(_ctx.t('Follow Nextcloud')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_334, _toDisplayString(_ctx.t('Follow Nextcloud')), 1 /* TEXT */),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.languages, (lg) => {
                       return (_openBlock(), _createElementBlock("option", {
                         key: lg.code,
                         value: lg.code
-                      }, _toDisplayString(lg.name), 9 /* TEXT, PROPS */, _hoisted_332))
+                      }, _toDisplayString(lg.name), 9 /* TEXT, PROPS */, _hoisted_335))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.settingsForm.language]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_333, _toDisplayString(_ctx.t('FormulaBase can speak a different language from the rest of Nextcloud.')), 1 /* TEXT */),
-                _createElementVNode("p", _hoisted_334, _toDisplayString(_ctx.t('The display language switches when you press “Save”.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_336, _toDisplayString(_ctx.t('FormulaBase can speak a different language from the rest of Nextcloud.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_337, _toDisplayString(_ctx.t('The display language switches when you press “Save”.')), 1 /* TEXT */),
                 (_ctx.ai.show)
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                       _createElementVNode("h4", null, "🤖 " + _toDisplayString(_ctx.t('Width of the AI assistant')), 1 /* TEXT */),
-                      _createElementVNode("div", _hoisted_335, [
-                        _createElementVNode("span", _hoisted_336, [
+                      _createElementVNode("div", _hoisted_338, [
+                        _createElementVNode("span", _hoisted_339, [
                           _withDirectives(_createElementVNode("input", {
                             type: "number",
                             step: "1",
@@ -4505,7 +4947,7 @@ return function render(_ctx, _cache) {
                             max: _ctx.settingsForm.aiWidthU === '%' ? 60 : 1200,
                             "onUpdate:modelValue": _cache[102] || (_cache[102] = $event => ((_ctx.settingsForm.aiWidthW) = $event)),
                             "aria-label": _ctx.t('Width of the AI assistant')
-                          }, null, 8 /* PROPS */, _hoisted_337), [
+                          }, null, 8 /* PROPS */, _hoisted_340), [
                             [
                               _vModelText,
                               _ctx.settingsForm.aiWidthW,
@@ -4516,24 +4958,24 @@ return function render(_ctx, _cache) {
                           _withDirectives(_createElementVNode("select", {
                             "onUpdate:modelValue": _cache[103] || (_cache[103] = $event => ((_ctx.settingsForm.aiWidthU) = $event)),
                             "aria-label": _ctx.t('Width of the AI assistant')
-                          }, _hoisted_341, 8 /* PROPS */, _hoisted_338), [
+                          }, _hoisted_344, 8 /* PROPS */, _hoisted_341), [
                             [_vModelSelect, _ctx.settingsForm.aiWidthU]
                           ])
                         ])
                       ]),
-                      _createElementVNode("p", _hoisted_342, _toDisplayString(_ctx.t('In pixels (240 to 1200), or as a percentage of the width of the window (15 to 60).')), 1 /* TEXT */)
+                      _createElementVNode("p", _hoisted_345, _toDisplayString(_ctx.t('In pixels (240 to 1200), or as a percentage of the width of the window (15 to 60).')), 1 /* TEXT */)
                     ], 64 /* STABLE_FRAGMENT */))
                   : _createCommentVNode("v-if", true)
               ], 512 /* NEED_PATCH */), [
                 [_vShow, _ctx.settingsTab === 'look']
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_343, [
+              _withDirectives(_createElementVNode("section", _hoisted_346, [
                 _createElementVNode("h3", null, [
-                  _hoisted_344,
+                  _hoisted_347,
                   _createTextVNode(_toDisplayString(_ctx.t('Calculation and saving')), 1 /* TEXT */)
                 ]),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Calculation steps panel width')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_345, [
+                _createElementVNode("div", _hoisted_348, [
                   _withDirectives(_createElementVNode("input", {
                     type: "range",
                     min: "20",
@@ -4542,7 +4984,7 @@ return function render(_ctx, _cache) {
                     "onUpdate:modelValue": _cache[104] || (_cache[104] = $event => ((_ctx.settingsForm.stepsWidthPct) = $event)),
                     onInput: _cache[105] || (_cache[105] = (...args) => (_ctx.previewStepsWidth && _ctx.previewStepsWidth(...args))),
                     "aria-label": _ctx.t('Calculation steps panel width')
-                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_346), [
+                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_349), [
                     [
                       _vModelText,
                       _ctx.settingsForm.stepsWidthPct,
@@ -4550,13 +4992,13 @@ return function render(_ctx, _cache) {
                       { number: true }
                     ]
                   ]),
-                  _createElementVNode("span", _hoisted_347, _toDisplayString(_ctx.settingsForm.stepsWidthPct) + "%", 1 /* TEXT */)
+                  _createElementVNode("span", _hoisted_350, _toDisplayString(_ctx.settingsForm.stepsWidthPct) + "%", 1 /* TEXT */)
                 ]),
-                _createElementVNode("p", _hoisted_348, _toDisplayString(_ctx.t('How wide the calculation-steps panel opens next to a formula.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_351, _toDisplayString(_ctx.t('How wide the calculation-steps panel opens next to a formula.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Formula versions')), 1 /* TEXT */),
-                _createElementVNode("p", _hoisted_349, _toDisplayString(_ctx.t('The version before each edit is kept beside the formula, numbered #01 (newest) upward; the oldest falls off past the limit below. Nought keeps none.')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_350, [
-                  _createElementVNode("span", _hoisted_351, _toDisplayString(_ctx.t('Keep up to')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_352, _toDisplayString(_ctx.t('The version before each edit is kept beside the formula, numbered #01 (newest) upward; the oldest falls off past the limit below. Nought keeps none.')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_353, [
+                  _createElementVNode("span", _hoisted_354, _toDisplayString(_ctx.t('Keep up to')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     class: "short",
                     type: "number",
@@ -4565,7 +5007,7 @@ return function render(_ctx, _cache) {
                     step: "1",
                     "onUpdate:modelValue": _cache[106] || (_cache[106] = $event => ((_ctx.settingsForm.versionKeep) = $event)),
                     "aria-label": _ctx.t('Keep up to')
-                  }, null, 8 /* PROPS */, _hoisted_352), [
+                  }, null, 8 /* PROPS */, _hoisted_355), [
                     [
                       _vModelText,
                       _ctx.settingsForm.versionKeep,
@@ -4573,33 +5015,33 @@ return function render(_ctx, _cache) {
                       { number: true }
                     ]
                   ]),
-                  _createElementVNode("span", _hoisted_353, _toDisplayString(_ctx.t('versions per formula')), 1 /* TEXT */)
+                  _createElementVNode("span", _hoisted_356, _toDisplayString(_ctx.t('versions per formula')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_354, [
-                  _createElementVNode("span", _hoisted_355, _toDisplayString(_ctx.t('A version is kept')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_357, [
+                  _createElementVNode("span", _hoisted_358, _toDisplayString(_ctx.t('A version is kept')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[107] || (_cache[107] = $event => ((_ctx.settingsForm.versionWhen) = $event)),
                     "aria-label": _ctx.t('A version is kept')
                   }, [
-                    _createElementVNode("option", _hoisted_357, _toDisplayString(_ctx.t('only when you ask for one')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_358, _toDisplayString(_ctx.t('every time a formula is edited')), 1 /* TEXT */)
-                  ], 8 /* PROPS */, _hoisted_356), [
+                    _createElementVNode("option", _hoisted_360, _toDisplayString(_ctx.t('only when you ask for one')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_361, _toDisplayString(_ctx.t('every time a formula is edited')), 1 /* TEXT */)
+                  ], 8 /* PROPS */, _hoisted_359), [
                     [_vModelSelect, _ctx.settingsForm.versionWhen]
                   ])
                 ]),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Formula save destination')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_359, [
-                  _createElementVNode("span", _hoisted_360, "/" + _toDisplayString(_ctx.exportFolder), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_362, [
+                  _createElementVNode("span", _hoisted_363, "/" + _toDisplayString(_ctx.exportFolder), 1 /* TEXT */),
                   _createElementVNode("button", {
                     type: "button",
                     class: "btn sm",
                     onClick: _cache[108] || (_cache[108] = (...args) => (_ctx.openDefaultFolderPicker && _ctx.openDefaultFolderPicker(...args)))
                   }, _toDisplayString(_ctx.t('Change')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("p", _hoisted_361, _toDisplayString(_ctx.t('The folder "Save" opens to when exporting a formula.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_364, _toDisplayString(_ctx.t('The folder "Save" opens to when exporting a formula.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Template settings')), 1 /* TEXT */),
-                _createElementVNode("p", _hoisted_362, _toDisplayString(_ctx.t('Choose which formula templates appear in the template list and its search.')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_363, [
+                _createElementVNode("p", _hoisted_365, _toDisplayString(_ctx.t('Choose which formula templates appear in the template list and its search.')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_366, [
                   _createElementVNode("button", {
                     type: "button",
                     class: "btn sm fb-tplset-open",
@@ -4609,13 +5051,13 @@ return function render(_ctx, _cache) {
               ], 512 /* NEED_PATCH */), [
                 [_vShow, _ctx.settingsTab === 'calc']
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_364, [
+              _withDirectives(_createElementVNode("section", _hoisted_367, [
                 _createElementVNode("h3", null, [
-                  _hoisted_365,
+                  _hoisted_368,
                   _createTextVNode(_toDisplayString(_ctx.t('Backup / Restore')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("p", _hoisted_366, _toDisplayString(_ctx.t('Save all your collections and formulas to a ZIP file, or restore them from one.')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_367, [
+                _createElementVNode("p", _hoisted_369, _toDisplayString(_ctx.t('Save all your collections and formulas to a ZIP file, or restore them from one.')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_370, [
                   _createElementVNode("button", {
                     type: "button",
                     class: "btn sm",
@@ -4631,8 +5073,8 @@ return function render(_ctx, _cache) {
                 [_vShow, _ctx.settingsTab === 'backup']
               ])
             ]),
-            _createElementVNode("div", _hoisted_368, [
-              _hoisted_369,
+            _createElementVNode("div", _hoisted_371, [
+              _hoisted_372,
               _createElementVNode("button", {
                 class: "btn",
                 onClick: _cache[112] || (_cache[112] = (...args) => (_ctx.cancelSettings && _ctx.cancelSettings(...args)))
@@ -4646,76 +5088,76 @@ return function render(_ctx, _cache) {
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.modal && _ctx.modal.type==='backup')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_370, [
-          _createElementVNode("div", _hoisted_371, [
-            _createElementVNode("div", _hoisted_372, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_373, [
+          _createElementVNode("div", _hoisted_374, [
+            _createElementVNode("div", _hoisted_375, [
               _createElementVNode("h3", null, _toDisplayString(_ctx.t('💾 Download all data')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 disabled: _ctx.backupForm.busy,
                 onClick: _cache[114] || (_cache[114] = $event => (_ctx.modal=null))
-              }, "✕", 8 /* PROPS */, _hoisted_373)
+              }, "✕", 8 /* PROPS */, _hoisted_376)
             ]),
             _createElementVNode("form", {
               class: "modal-body",
               onSubmit: _cache[116] || (_cache[116] = _withModifiers((...args) => (_ctx.doBackup && _ctx.doBackup(...args)), ["prevent"]))
             }, [
-              _createElementVNode("p", _hoisted_374, _toDisplayString(_ctx.t('Optionally set a password to encrypt the ZIP. Leave it blank for a plain (unencrypted) archive.')), 1 /* TEXT */),
-              _createElementVNode("div", _hoisted_375, [
+              _createElementVNode("p", _hoisted_377, _toDisplayString(_ctx.t('Optionally set a password to encrypt the ZIP. Leave it blank for a plain (unencrypted) archive.')), 1 /* TEXT */),
+              _createElementVNode("div", _hoisted_378, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Password (optional)')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   type: "password",
                   "onUpdate:modelValue": _cache[115] || (_cache[115] = $event => ((_ctx.backupForm.password) = $event)),
                   autocomplete: "new-password",
                   placeholder: _ctx.t('Blank = no encryption')
-                }, null, 8 /* PROPS */, _hoisted_376), [
+                }, null, 8 /* PROPS */, _hoisted_379), [
                   [_vModelText, _ctx.backupForm.password]
                 ])
               ]),
               (_ctx.backupForm.err)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_377, _toDisplayString(_ctx.backupForm.err), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("div", _hoisted_380, _toDisplayString(_ctx.backupForm.err), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.backupForm.busy)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_378, _toDisplayString(_ctx.t('Creating…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("div", _hoisted_381, _toDisplayString(_ctx.t('Creating…')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ], 32 /* NEED_HYDRATION */),
-            _createElementVNode("div", _hoisted_379, [
+            _createElementVNode("div", _hoisted_382, [
               _createElementVNode("button", {
                 class: "btn",
                 disabled: _ctx.backupForm.busy,
                 onClick: _cache[117] || (_cache[117] = $event => (_ctx.modal=null))
-              }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_380),
+              }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_383),
               _createElementVNode("button", {
                 class: "btn primary",
                 disabled: _ctx.backupForm.busy,
                 onClick: _cache[118] || (_cache[118] = (...args) => (_ctx.doBackup && _ctx.doBackup(...args)))
-              }, _toDisplayString(_ctx.t('Download')), 9 /* TEXT, PROPS */, _hoisted_381)
+              }, _toDisplayString(_ctx.t('Download')), 9 /* TEXT, PROPS */, _hoisted_384)
             ])
           ])
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.modal && _ctx.modal.type==='restore')
-      ? (_openBlock(), _createElementBlock("div", _hoisted_382, [
-          _createElementVNode("div", _hoisted_383, [
-            _createElementVNode("div", _hoisted_384, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_385, [
+          _createElementVNode("div", _hoisted_386, [
+            _createElementVNode("div", _hoisted_387, [
               _createElementVNode("h3", null, _toDisplayString(_ctx.t('♻ Restore from backup')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 disabled: _ctx.restoreForm.busy,
                 onClick: _cache[119] || (_cache[119] = $event => (_ctx.modal=null))
-              }, "✕", 8 /* PROPS */, _hoisted_385)
+              }, "✕", 8 /* PROPS */, _hoisted_388)
             ]),
-            _createElementVNode("div", _hoisted_386, [
-              _createElementVNode("label", _hoisted_387, [
+            _createElementVNode("div", _hoisted_389, [
+              _createElementVNode("label", _hoisted_390, [
                 _createElementVNode("input", {
                   type: "file",
                   accept: ".zip",
                   onChange: _cache[120] || (_cache[120] = (...args) => (_ctx.onRestoreFile && _ctx.onRestoreFile(...args)))
                 }, null, 32 /* NEED_HYDRATION */),
-                _createElementVNode("span", _hoisted_388, _toDisplayString(_ctx.t('📄 Choose file')), 1 /* TEXT */),
-                _createElementVNode("span", _hoisted_389, _toDisplayString(_ctx.restoreForm.fileName || _ctx.t('Backup file (.zip)')), 1 /* TEXT */)
+                _createElementVNode("span", _hoisted_391, _toDisplayString(_ctx.t('📄 Choose file')), 1 /* TEXT */),
+                _createElementVNode("span", _hoisted_392, _toDisplayString(_ctx.restoreForm.fileName || _ctx.t('Backup file (.zip)')), 1 /* TEXT */)
               ]),
-              _createElementVNode("div", _hoisted_390, [
+              _createElementVNode("div", _hoisted_393, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Password (only if the backup has one)')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   type: "password",
@@ -4725,9 +5167,9 @@ return function render(_ctx, _cache) {
                   [_vModelText, _ctx.restoreForm.password]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_391, [
+              _createElementVNode("div", _hoisted_394, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Restore method')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_392, [
+                _createElementVNode("div", _hoisted_395, [
                   _createElementVNode("label", null, [
                     _withDirectives(_createElementVNode("input", {
                       type: "radio",
@@ -4762,8 +5204,8 @@ return function render(_ctx, _cache) {
               ]),
               (_ctx.restoreForm.mode==='overwrite')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                    _createElementVNode("p", _hoisted_393, _toDisplayString(_ctx.t('⚠️ Overwriting replaces ALL existing data (collections and formulas).')), 1 /* TEXT */),
-                    _createElementVNode("label", _hoisted_394, [
+                    _createElementVNode("p", _hoisted_396, _toDisplayString(_ctx.t('⚠️ Overwriting replaces ALL existing data (collections and formulas).')), 1 /* TEXT */),
+                    _createElementVNode("label", _hoisted_397, [
                       _withDirectives(_createElementVNode("input", {
                         type: "checkbox",
                         "onUpdate:modelValue": _cache[125] || (_cache[125] = $event => ((_ctx.restoreForm.confirm) = $event))
@@ -4775,23 +5217,23 @@ return function render(_ctx, _cache) {
                   ], 64 /* STABLE_FRAGMENT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.restoreForm.err)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_395, _toDisplayString(_ctx.restoreForm.err), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("div", _hoisted_398, _toDisplayString(_ctx.restoreForm.err), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.restoreForm.busy)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_396, _toDisplayString(_ctx.t('Restoring…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("div", _hoisted_399, _toDisplayString(_ctx.t('Restoring…')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_397, [
+            _createElementVNode("div", _hoisted_400, [
               _createElementVNode("button", {
                 class: "btn",
                 disabled: _ctx.restoreForm.busy,
                 onClick: _cache[126] || (_cache[126] = $event => (_ctx.modal=null))
-              }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_398),
+              }, _toDisplayString(_ctx.t('Cancel')), 9 /* TEXT, PROPS */, _hoisted_401),
               _createElementVNode("button", {
                 class: _normalizeClass(["btn", _ctx.restoreForm.mode==='overwrite' ? 'danger' : 'primary']),
                 disabled: _ctx.restoreForm.busy || !_ctx.restoreForm.dataUrl || (_ctx.restoreForm.mode==='overwrite' && !_ctx.restoreForm.confirm),
                 onClick: _cache[127] || (_cache[127] = (...args) => (_ctx.doRestore && _ctx.doRestore(...args)))
-              }, _toDisplayString(_ctx.t('Restore')), 11 /* TEXT, CLASS, PROPS */, _hoisted_399)
+              }, _toDisplayString(_ctx.t('Restore')), 11 /* TEXT, CLASS, PROPS */, _hoisted_402)
             ])
           ])
         ]))
@@ -4802,16 +5244,16 @@ return function render(_ctx, _cache) {
           class: "modal-mask",
           onClick: _cache[137] || (_cache[137] = _withModifiers($event => (_ctx.exportDialog.open=false), ["self"]))
         }, [
-          _createElementVNode("div", _hoisted_400, [
-            _createElementVNode("div", _hoisted_401, [
+          _createElementVNode("div", _hoisted_403, [
+            _createElementVNode("div", _hoisted_404, [
               _createElementVNode("h3", null, "📤 " + _toDisplayString(_ctx.exportDialog.formula ? _ctx.t(_ctx.exportDialog.formula.name) : ''), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[128] || (_cache[128] = $event => (_ctx.exportDialog.open=false))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_402, [
-              _createElementVNode("label", _hoisted_403, [
+            _createElementVNode("div", _hoisted_405, [
+              _createElementVNode("label", _hoisted_406, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[129] || (_cache[129] = $event => ((_ctx.exportDialog.includeSteps) = $event))
@@ -4820,9 +5262,9 @@ return function render(_ctx, _cache) {
                 ]),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Include the calculation steps')), 1 /* TEXT */)
               ]),
-              _createElementVNode("div", _hoisted_404, [
+              _createElementVNode("div", _hoisted_407, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Save format')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_405, [
+                _createElementVNode("div", _hoisted_408, [
                   _createElementVNode("label", null, [
                     _withDirectives(_createElementVNode("input", {
                       type: "radio",
@@ -4856,7 +5298,7 @@ return function render(_ctx, _cache) {
                 ])
               ])
             ]),
-            _createElementVNode("div", _hoisted_406, [
+            _createElementVNode("div", _hoisted_409, [
               _createElementVNode("button", {
                 type: "button",
                 class: "btn",
@@ -4887,31 +5329,31 @@ return function render(_ctx, _cache) {
           class: "modal-mask cropper-mask",
           onClick: _cache[144] || (_cache[144] = _withModifiers($event => (_ctx.fpCancel()), ["self"]))
         }, [
-          _createElementVNode("div", _hoisted_407, [
-            _createElementVNode("div", _hoisted_408, [
+          _createElementVNode("div", _hoisted_410, [
+            _createElementVNode("div", _hoisted_411, [
               _createElementVNode("h3", null, "📂 " + _toDisplayString(_ctx.t('Choose a folder')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: "icon-btn",
                 onClick: _cache[138] || (_cache[138] = $event => (_ctx.fpCancel()))
               }, "✕")
             ]),
-            _createElementVNode("div", _hoisted_409, [
-              _createElementVNode("div", _hoisted_410, [
+            _createElementVNode("div", _hoisted_412, [
+              _createElementVNode("div", _hoisted_413, [
                 _createElementVNode("button", {
                   type: "button",
                   class: "btn sm",
                   disabled: _ctx.filePicker.parent===null || _ctx.filePicker.loading,
                   onClick: _cache[139] || (_cache[139] = $event => (_ctx.fpUp()))
-                }, _toDisplayString(_ctx.t('⬆ Up')), 9 /* TEXT, PROPS */, _hoisted_411),
-                _createElementVNode("span", _hoisted_412, "/" + _toDisplayString(_ctx.filePicker.path), 1 /* TEXT */)
+                }, _toDisplayString(_ctx.t('⬆ Up')), 9 /* TEXT, PROPS */, _hoisted_414),
+                _createElementVNode("span", _hoisted_415, "/" + _toDisplayString(_ctx.filePicker.path), 1 /* TEXT */)
               ]),
               (_ctx.filePicker.loading)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_413, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_416, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                 : (_ctx.filePicker.error)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_414, _toDisplayString(_ctx.filePicker.error), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_417, _toDisplayString(_ctx.filePicker.error), 1 /* TEXT */))
                   : (!_ctx.fpVisibleEntries().length)
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_415, _toDisplayString(_ctx.t('This folder is empty.')), 1 /* TEXT */))
-                    : (_openBlock(), _createElementBlock("div", _hoisted_416, [
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_418, _toDisplayString(_ctx.t('This folder is empty.')), 1 /* TEXT */))
+                    : (_openBlock(), _createElementBlock("div", _hoisted_419, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fpVisibleEntries(), (x) => {
                           return (_openBlock(), _createElementBlock("button", {
                             type: "button",
@@ -4919,16 +5361,16 @@ return function render(_ctx, _cache) {
                             class: _normalizeClass(["note-item fp-item", {sel: _ctx.filePicker.selectedFile && _ctx.filePicker.selectedFile.path===x.path}]),
                             onClick: $event => (_ctx.fpClick(x))
                           }, [
-                            _createElementVNode("span", _hoisted_418, _toDisplayString(x.is_dir ? '📁' : '📄') + " " + _toDisplayString(x.name), 1 /* TEXT */),
-                            _createElementVNode("span", _hoisted_419, _toDisplayString(x.is_dir ? '›' : ''), 1 /* TEXT */)
-                          ], 10 /* CLASS, PROPS */, _hoisted_417))
+                            _createElementVNode("span", _hoisted_421, _toDisplayString(x.is_dir ? '📁' : '📄') + " " + _toDisplayString(x.name), 1 /* TEXT */),
+                            _createElementVNode("span", _hoisted_422, _toDisplayString(x.is_dir ? '›' : ''), 1 /* TEXT */)
+                          ], 10 /* CLASS, PROPS */, _hoisted_420))
                         }), 128 /* KEYED_FRAGMENT */))
                       ])),
               (_ctx.filePicker.purpose==='export' && _ctx.filePicker.selectedFile)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_420, _toDisplayString(_ctx.t('Selected file: {name}', { name: _ctx.filePicker.selectedFile.name })), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_423, _toDisplayString(_ctx.t('Selected file: {name}', { name: _ctx.filePicker.selectedFile.name })), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_421, [
+            _createElementVNode("div", _hoisted_424, [
               _createElementVNode("button", {
                 type: "button",
                 class: "btn",
@@ -4953,7 +5395,7 @@ return function render(_ctx, _cache) {
                 class: "btn primary",
                 disabled: _ctx.filePicker.loading,
                 onClick: _cache[143] || (_cache[143] = $event => (_ctx.fpConfirm('auto')))
-              }, _toDisplayString(_ctx.t('Select this folder')), 9 /* TEXT, PROPS */, _hoisted_422)
+              }, _toDisplayString(_ctx.t('Select this folder')), 9 /* TEXT, PROPS */, _hoisted_425)
             ])
           ])
         ]))
@@ -4987,6 +5429,8 @@ return function render(_ctx, _cache) {
         solveFor: {},
         solveTarget: {},
         solveErr: {},
+        solveNow: {}, // what the input held when solving for it began: the search starts there
+        solveWait: {}, // a target or another input was changed and the answer is not worked out yet
         // templates are loaded on demand (not shipped in the bundle): a lightweight search
         // index fetched once when the picker opens, and full per-category bodies fetched
         // only when that category's group is expanded.
@@ -6133,6 +6577,9 @@ return function render(_ctx, _cache) {
       ph(v) { return (v.default !== '' && v.default != null) ? String(v.default) : '0'; },
       scopeFor(f) {
         const scope = {}; const src = this.inputs[f.id] || {};
+        // solving, and no answer (yet): the default would be taken for the empty box and shown as if it were one
+        const key = this.solveFor[f.id];
+        if (key && (this.solveWait[f.id] || src[key] === '' || src[key] == null)) return null;
         for (const v of f.variables) {
           const val = inputValue(v, src[v.key]);
           if (val == null) return null;
@@ -6151,10 +6598,10 @@ return function render(_ctx, _cache) {
         const scope = this.scopeFor(f);
         if (!scope) return { ok: false, err: false, text: '—' };
         try {
-          ML._takeDiverged();
+          ML._takeDiverged(); ML._takeImprecise();
           const val = evalTop(parseAST(f.expression), scope);
-          const diverged = ML._takeDiverged();
-          if (!valueOk(val)) return { ok: false, err: true, text: diverged ? '⚠ ' + T('The integral does not converge.') : ((val === Infinity || val === -Infinity) ? '∞' : '—') };
+          const diverged = ML._takeDiverged(), imprecise = ML._takeImprecise();
+          if (!valueOk(val)) return { ok: false, err: true, text: diverged ? '⚠ ' + T('The integral does not converge.') : imprecise ? '⚠ ' + T('The integral could not be calculated accurately enough. It may not converge.') : ((val === Infinity || val === -Infinity) ? '∞' : '—') };
           return { ok: true, err: false, text: fmtAny(val, f.decimals, fmtNum), value: val };
         } catch (e) { return { ok: false, err: true, text: '⚠ ' + (e.budget ? T('The calculation is too large to finish.') : (e.message || 'error')) }; }
       },
@@ -6163,20 +6610,46 @@ return function render(_ctx, _cache) {
       setVar(f, key, val) {
         const inputs = this.inputs[f.id] || (this.inputs[f.id] = {});
         inputs[key] = val;
-        if (this.solveFor[f.id] && this.solveFor[f.id] !== key) this.applySolve(f);
+        if (this.solveFor[f.id] && this.solveFor[f.id] !== key) this.solveSoon(f);
       },
-      setTarget(f, val) { this.solveTarget[f.id] = val; this.applySolve(f); },
-      toggleSolve(f, key) {
-        if (this.solveFor[f.id] === key) { this.solveFor[f.id] = null; this.solveErr[f.id] = false; return; }
-        this.solveFor[f.id] = key;
+      setTarget(f, val) { this.solveTarget[f.id] = val; this.solveSoon(f); },
+      // once the typing pauses: solving after every character held the page up
+      solveSoon(f) {
+        const timers = this._solveT || (this._solveT = {});
+        clearTimeout(timers[f.id]);
         this.solveErr[f.id] = false;
+        this.solveWait[f.id] = true;
+        this.stopSolve(f);
+        timers[f.id] = setTimeout(() => { const now = this.formulas.find((x) => x.id === f.id); if (now) this.applySolve(now); }, 300);
+      },
+      // whatever search is under way, its answer is no longer wanted
+      stopSolve(f) { const runs = this._solveRun || (this._solveRun = {}); runs[f.id] = (runs[f.id] || 0) + 1; },
+      // no longer solving: a box left empty by a failed search gets its value back
+      endSolve(f) {
+        const key = this.solveFor[f.id]; if (!key) return;
+        const inputs = this.inputs[f.id];
+        if (inputs && (inputs[key] === '' || inputs[key] == null)) inputs[key] = this.solveNow[f.id];
+        clearTimeout((this._solveT || {})[f.id]);
+        this.stopSolve(f);
+        this.solveFor[f.id] = null; this.solveErr[f.id] = false; this.solveWait[f.id] = false;
+      },
+      toggleSolve(f, key) {
+        const was = this.solveFor[f.id];
+        this.endSolve(f);
+        if (was === key) return;
         if (!this.solveTarget[f.id]) {
           const r = this.result(f);
           this.solveTarget[f.id] = r.ok ? String(r.value) : '';
         }
+        const held = (this.inputs[f.id] || {})[key];
+        this.solveNow[f.id] = held == null ? '' : held;
+        this.solveFor[f.id] = key;
         this.applySolve(f);
       },
-      applySolve(f) {
+      async applySolve(f) {
+        const runs = this._solveRun || (this._solveRun = {});
+        const run = (runs[f.id] = (runs[f.id] || 0) + 1);
+        this.solveWait[f.id] = false;
         const key = this.solveFor[f.id];
         if (!key) return;
         const inputs = this.inputs[f.id] || (this.inputs[f.id] = {});
@@ -6184,17 +6657,21 @@ return function render(_ctx, _cache) {
         const target = Number(raw);
         this.solveErr[f.id] = false;
         if (raw === '' || raw == null || isNaN(target)) { inputs[key] = ''; return; }
-        const scope = {};
+        const scope = {}; let now = null;
         for (const v of f.variables) {
-          if (v.key === key) continue;
+          if (v.key === key) { now = inputValue(v, this.solveNow[f.id]); continue; }
           const val = inputValue(v, inputs[v.key]);
           if (val == null) { inputs[key] = ''; return; }
           scope[v.key] = val;
         }
         let x = null;
-        try { x = solveVar(f.expression, scope, key, target); } catch (e) { x = null; }
-        if (x == null || !isFinite(x)) { inputs[key] = ''; this.solveErr[f.id] = true; return; }
-        inputs[key] = String(x);
+        this.solveWait[f.id] = 'busy';
+        try { x = await solveInSlices(f.expression, scope, key, target, now, () => runs[f.id] === run); } catch (e) { x = null; }
+        const box = this.inputs[f.id]; // the list may have been read again meanwhile
+        if (runs[f.id] !== run || !box) return;
+        this.solveWait[f.id] = false;
+        if (x == null || !isFinite(x)) { box[key] = ''; this.solveErr[f.id] = solveVar.late ? 'late' : true; return; }
+        box[key] = String(x);
       },
       async loadCollections() {
         try {
@@ -6237,6 +6714,8 @@ return function render(_ctx, _cache) {
         this.solveFor = keep(this.solveFor);
         this.solveTarget = keep(this.solveTarget);
         this.solveErr = keep(this.solveErr);
+        this.solveNow = keep(this.solveNow);
+        this.solveWait = keep(this.solveWait);
         if (!same || !this.formulas.some((f) => f.id === this.activeId)) {
           this.activeId = this.formulas.length ? this.formulas[0].id : null;
         }
@@ -6263,7 +6742,7 @@ return function render(_ctx, _cache) {
           this.notify(T('Recorded'), 'success');
         } catch (e) { this.notify(T('Could not record the calculation.'), 'error'); }
       },
-      restore(f, h) { const dst = this.inputs[f.id] || (this.inputs[f.id] = {}); for (const k in h.inputs) dst[k] = h.inputs[k]; this.activeId = f.id; },
+      restore(f, h) { this.endSolve(f); const dst = this.inputs[f.id] || (this.inputs[f.id] = {}); for (const k in h.inputs) dst[k] = h.inputs[k]; this.activeId = f.id; },
       async deleteHistory(f, i) {
         const list = this.history[f.id] || []; const entry = list[i]; if (!entry) return;
         try { await api('history/' + entry.id, { method: 'DELETE' }); list.splice(i, 1); } catch (e) { this.notify(T('Could not delete.'), 'error'); }
@@ -6453,13 +6932,13 @@ return function render(_ctx, _cache) {
         const shown = (raw) => (raw ? this.t(raw) : raw);
         this.fForm = f
           ? {
-            id: f.id, name: shown(f.name), expression: f.expression, description: f.description ? shown(f.description) : '',
+            id: f.id, _base: f.updated_at, saveError: '', name: shown(f.name), expression: f.expression, description: f.description ? shown(f.description) : '',
             variables: JSON.parse(JSON.stringify(f.variables || [])).map((v) => Object.assign(v, { label: v.label ? shown(v.label) : v.label, _rawLabel: v.label, _shownLabel: v.label ? shown(v.label) : v.label, type: v.type || (vkind(v) === 'number' ? '' : vkind(v)) })),
             result_unit: f.result_unit, decimals: f.decimals, notes: f.notes ? shown(f.notes) : '', exprError: '',
             _raw: { name: f.name, description: f.description || '', notes: f.notes || '' },
             _shown: { name: shown(f.name), description: f.description ? shown(f.description) : '', notes: f.notes ? shown(f.notes) : '' },
           }
-          : { id: null, name: '', expression: '', description: '', variables: [], result_unit: '', decimals: 2, notes: '', exprError: '' };
+          : { id: null, name: '', expression: '', description: '', variables: [], result_unit: '', decimals: 2, notes: '', exprError: '', saveError: '' };
         this.mdPreview = false;
         this.onExpr(); this.modal = 'formula';
       },
@@ -6484,12 +6963,18 @@ return function render(_ctx, _cache) {
         const R = this.fForm._raw || null; const S = this.fForm._shown || {};
         const back = (field, now) => (R && (now || '') === (S[field] || '') ? R[field] : now);
         const vars = this.fForm.variables.filter((v) => (v.key || '').trim()).map((v) => Object.assign({ key: v.key.trim(), label: (v._shownLabel !== undefined && (v.label || '') === (v._shownLabel || '')) ? (v._rawLabel || '') : (v.label || ''), unit: v.unit || '', default: v.default === '' ? '' : v.default }, v.type ? { type: v.type } : {}));
-        const body = JSON.stringify({ name: back('name', name) || name, expression: this.fForm.expression || '', description: back('description', this.fForm.description || '') || '', variables: vars, result_unit: this.fForm.result_unit || '', decimals: this.fForm.decimals == null ? 2 : this.fForm.decimals, notes: back('notes', this.fForm.notes || '') || '' });
+        // _baseUpdatedAt: the server refuses (409) when the formula has changed since this window was opened
+        const body = JSON.stringify({ ...(this.fForm._base ? { _baseUpdatedAt: this.fForm._base } : {}), name: back('name', name) || name, expression: this.fForm.expression || '', description: back('description', this.fForm.description || '') || '', variables: vars, result_unit: this.fForm.result_unit || '', decimals: this.fForm.decimals == null ? 2 : this.fForm.decimals, notes: back('notes', this.fForm.notes || '') || '' });
         try {
           if (this.fForm.id) await api('formulas/' + this.fForm.id, { method: 'PUT', body });
           else await api('collections/' + this.currentId + '/formulas', { method: 'POST', body });
           this.modal = null; await this.loadFormulas();
-        } catch (e) { this.notify(T('Could not save.'), 'error'); }
+        } catch (e) {
+          if (e.status !== 409) { this.notify(T('Could not save.'), 'error'); return; }
+          // what was typed stays in the window; the list behind it shows the formula as it is now
+          this.fForm.saveError = T('This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.');
+          try { await this.loadFormulas(); } catch (x) { /* the message matters more */ }
+        }
       },
       // ---- per-formula version history ----
       async openVersions(id) {

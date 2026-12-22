@@ -321,14 +321,16 @@ class AiTools {
 			$scope[$k] = $value;
 		}
 		Special::takeDiverged();
+		Special::takeImprecise();
 		try {
 			$r = $this->compiler->evaluate($ast, $scope);
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'error' => $e->getMessage()];
 		}
 		$diverged = Special::takeDiverged();
+		$imprecise = Special::takeImprecise();
 		if (!self::readable($r)) {
-			return ['ok' => false, 'error' => $diverged ? 'The integral does not converge.' : 'The formula has no finite value for these inputs (' . $this->compiler->formatValue($r) . ').'];
+			return ['ok' => false, 'error' => $diverged ? 'The integral does not converge.' : ($imprecise ? 'The integral could not be calculated accurately enough. It may not converge.' : 'The formula has no finite value for these inputs (' . $this->compiler->formatValue($r) . ').')];
 		}
 		return ['ok' => true, 'result' => $this->compiler->formatValue($r)];
 	}
@@ -533,11 +535,13 @@ class AiTools {
 			try {
 				$f = $this->formulas->find($id);
 				$c = $this->need($uid, (int)$f->getCollectionId(), 'edit');
-				// as it was, kept as a version whatever the owner set: what the assistant changed can be brought back
-				$owner = (string)$c->getUserId();
-				$this->versions->take($id, $this->snapshot($f), max(1, $this->versions->keep($owner)));
+				$was = $this->snapshot($f);
 				$this->apply($f, array_diff_key((array)$u, ['id' => 1]));
-				$f->setUpdatedAt(self::now());
+				// as it was, kept as a version whatever the owner set: what the assistant changed can be brought back.
+				// Only once the change is accepted: each refused one pushed the oldest version out
+				$owner = (string)$c->getUserId();
+				$this->versions->take($id, $was, max(1, $this->versions->keep($owner)));
+				$f->touch(self::now());
 				$this->formulas->update($f);
 				$done[] = $id;
 				$doneNames[] = (string)$f->getName();

@@ -549,6 +549,11 @@ class MathLib {
 		$a = self::LC[0];
 		$t = $x + self::LG + 0.5;
 		for ($i = 1; $i < self::LG + 2; $i++) { $a += self::LC[$i] / ($x + $i); }
+		// t^(x + ½) alone passes 1e308 from x ≈ 142 on, Γ(x) only at 171.6: take the power in two halves there
+		if ($x > 140) {
+			$p = $t ** (($x + 0.5) / 2);
+			return sqrt(2 * M_PI) * $p * exp(-$t) * $a * $p;
+		}
 		return sqrt(2 * M_PI) * ($t ** ($x + 0.5)) * exp(-$t) * $a;
 	}
 

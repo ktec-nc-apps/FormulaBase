@@ -77,7 +77,7 @@
     if (res.status === 401) { if (rootProxy) rootProxy.authenticated = false; throw new Error('unauthorized'); }
     const ct = res.headers.get('content-type') || '';
     const body = ct.includes('json') ? await res.json() : await res.text();
-    if (!res.ok) throw new Error((body && body.error) || res.statusText);
+    if (!res.ok) throw Object.assign(new Error((body && body.error) || res.statusText), { status: res.status });
     return body;
   }
 
@@ -349,7 +349,7 @@
       }
       return NaN;
     }
-    function isqrt(n) { if (!nonNegInt(n)) return NaN; const m = B(n); if (m < 2n) return n; let x = B(Math.floor(Math.sqrt(n))); while (x * x > m) x--; while ((x + 1n) * (x + 1n) <= m) x++; return N(x); }
+    function isqrt(n) { if (!nonNegInt(n)) return NaN; const m = B(n); if (m < 2n) return n; let x = B(Math.floor(Math.sqrt(n))); for (let i = 0; i < 4; i++) x = (x + m / x) / 2n; while (x * x > m) x--; while ((x + 1n) * (x + 1n) <= m) x++; return N(x); }
     function issquare(n) { if (!isInt(n)) return NaN; if (n < 0) return 0; const r = B(isqrt(n)); return r * r === B(n) ? 1 : 0; }
     function isperfect(n) { if (!posInt(n)) return NaN; return sigma(n, 1) === 2 * n ? 1 : 0; }
 
@@ -362,6 +362,8 @@
       if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gamma(1 - x));
       x -= 1; let a = LC[0]; const t = x + LG + 0.5;
       for (let i = 1; i < LG + 2; i++) a += LC[i] / (x + i);
+      // t^(x + ½) alone passes 1e308 from x ≈ 142 on, Γ(x) only at 171.6: take the power in two halves there
+      if (x > 140) { const p = Math.pow(t, (x + 0.5) / 2); return Math.sqrt(2 * Math.PI) * p * Math.exp(-t) * a * p; }
       return Math.sqrt(2 * Math.PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a;
     }
     // ---- log-gamma and the pieces every distribution below is built from ----
@@ -916,9 +918,28 @@
     // Σ (±1)^k (x/2)^(2k+ν) / (k! Γ(k+ν+1)): J for sign −1, I for +1 (exact to rounding for small x, where the
     // integral forms lose everything to cancellation).
     function besselSeries(n, x, sign) {
-      const h = x / 2; let t = Math.pow(h, n) / gamma(n + 1), sum = t;
-      for (let k = 0; k < 400; k++) { t *= sign * h * h / ((k + 1) * (k + 1 + n)); sum += t; if (Math.abs(t) <= 1e-17 * Math.abs(sum) && k > x) break; }
+      const h = x / 2; let t = Math.pow(h, n) / gamma(n + 1);
+      // both parts leave the range of floating point for a high order, their quotient need not: use logarithms
+      if (Math.abs(n) > 140) t = (n + 1 < 0 && Math.floor(n + 1) % 2 ? -1 : 1) * Math.exp(n * Math.log(h) - lgamma(n + 1));
+      let sum = t;
+      for (let k = 0; k < 400 + 2 * x; k++) { tick(); t *= sign * h * h / ((k + 1) * (k + 1 + n)); sum += t; if (Math.abs(t) <= 1e-17 * Math.abs(sum) && k > x) break; }
       return sum;
+    }
+    // J_n(x) for a whole n > x ≥ 0: the recurrence run downwards from a much higher order, measured against
+    // J_0 + 2 J_2 + 2 J_4 + … = 1
+    function besseljDown(n, x) {
+      if (x === 0) return 0;
+      if (n > 1e6) return NaN;
+      if (x * x < n + 1) return besselSeries(n, x, -1); // no digits cancel in it here
+      let up = 0, v = 1, sum = 0, at = 0;
+      for (let k = 2 * Math.ceil((n + 20 + Math.sqrt(200 * n)) / 2); k > 0; k--) {
+        tick();
+        const w = 2 * k / x * v - up; up = v; v = w;
+        if (Math.abs(v) > 1e250) { v *= 1e-250; up *= 1e-250; sum *= 1e-250; at *= 1e-250; }
+        if (k - 1 === n) at = v;
+        if (k % 2 && k > 1) sum += 2 * v;
+      }
+      return at / (sum + v);
     }
     function besselj(n, x) {
       if (typeof n !== 'number' || typeof x !== 'number' || Number.isNaN(x) || Number.isNaN(n)) return NaN;
@@ -926,11 +947,13 @@
         if ((!(x > 0) && !(x === 0 && n > 0)) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
         if (x === 0) return 0;
         if (x <= 8) return besselSeries(n, x, -1);
-        const a = integrate((t) => Math.cos(n * t - x * Math.sin(t)), 0, Math.PI) / Math.PI;
-        const tail = Math.sin(n * Math.PI) / Math.PI * integrate((t) => Math.exp(-x * Math.sinh(t) - n * t), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
+        const a = quadSmooth((t) => Math.cos(n * t - x * Math.sin(t)), 0, Math.PI) / Math.PI;
+        const tail = Math.sin(n * Math.PI) / Math.PI * quadSmooth((t) => Math.exp(-x * Math.sinh(t) - n * t), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
         return a - tail;
       }
       if (n < 0) return (n % 2 ? -1 : 1) * besselj(-n, x);
+      // where n > |x| the value falls away far below 1, and the mean below is right to about 1e-16 of 1 only
+      if (n > Math.abs(x)) return (x < 0 && n % 2 ? -1 : 1) * besseljDown(n, Math.abs(x));
       const M = Math.max(64, Math.ceil(2 * Math.abs(x) + 2 * n + 64)); let s = 0;
       // A limit on the work: besselj(0, 1e12) was 2×10¹² turns of this loop (REVIEW P1/C2).
       if (M > 2e6) return NaN;
@@ -942,13 +965,16 @@
       if (!isInt(n)) {
         if ((!(x > 0) && !(x === 0 && n > 0)) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
         if (x === 0) return 0;
-        if (x <= 30) return besselSeries(n, x, 1);
-        const a = integrate((t) => Math.exp(x * Math.cos(t)) * Math.cos(n * t), 0, Math.PI) / Math.PI;
-        const tail = Math.sin(n * Math.PI) / Math.PI * integrate((t) => Math.exp(-x * Math.cosh(t) - n * t), 0, Math.acosh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
+        if (x <= 30 || (n > 0 && n * n > x)) return besselSeries(n, x, 1);
+        if (n < 0 && n * n > x) return besselSeries(-n, x, 1) + 2 / Math.PI * Math.sin(-n * Math.PI) * besselk(n, x);
+        const a = quadSmooth((t) => Math.exp(x * Math.cos(t)) * Math.cos(n * t), 0, Math.PI) / Math.PI;
+        const tail = Math.sin(n * Math.PI) / Math.PI * quadSmooth((t) => Math.exp(-x * Math.cosh(t) - n * t), 0, Math.acosh(Math.max(1, (800 + Math.abs(n) * 20) / x)));
         return a - tail;
       }
       n = Math.abs(n); const M = Math.max(64, Math.ceil(2 * Math.abs(x) + 2 * n + 64)); let s = 0;
       if (M > 2e6) return NaN;
+      // the sum below is right to about 1e-16 of e^x, and I_n(x) is e^(−n²/2x) times that: far less for a high order
+      if (n * n > Math.abs(x)) return (x < 0 && n % 2 ? -1 : 1) * besselSeries(n, Math.abs(x), 1);
       for (let k = 0; k < M; k++) { tick(); const t = (k + 0.5) * Math.PI / M; s += Math.exp(x * Math.cos(t)) * Math.cos(n * t); }
       return s / M;
     }
@@ -956,17 +982,17 @@
       // K_ν(x) = ∫ exp(−x cosh t) cosh(νt) dt for every real order; K_−ν = K_ν
       if (typeof n !== 'number' || Number.isNaN(n) || !(x > 0) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN; n = Math.abs(n);
       const h = 0.02; let s = 0.5 * Math.exp(-x);
-      for (let k = 1; k < 100000; k++) { tick(); const t = k * h; const v = Math.exp(-x * Math.cosh(t)) * Math.cosh(n * t); s += v; if (v < 1e-18 * s && x * Math.cosh(t) > 40) break; }
+      for (let k = 1; k < 100000; k++) { tick(); const t = k * h; const v = Math.exp(-x * Math.cosh(t)) * Math.cosh(n * t); s += v; if (v <= 1e-18 * s && x * Math.cosh(t) > 40) break; }
       return s * h;
     }
     function bessely(n, x) {
       if (typeof n !== 'number' || Number.isNaN(n) || !(x > 0) || Math.abs(n) > BESSEL_MAX_ORDER) return NaN;
       const whole = isInt(n);
       if (whole && n < 0) return (n % 2 ? -1 : 1) * bessely(-n, x);
-      const a = integrate((t) => Math.sin(x * Math.sin(t) - n * t), 0, Math.PI) / Math.PI;
+      const a = quadSmooth((t) => Math.sin(x * Math.sin(t) - n * t), 0, Math.PI) / Math.PI;
       // cos(νπ) is ±1 for a whole order, anything in between for the others
       const sgn = whole ? (n % 2 ? -1 : 1) : Math.cos(n * Math.PI);
-      const tail = integrate((t) => (Math.exp(n * t) + sgn * Math.exp(-n * t)) * Math.exp(-x * Math.sinh(t)), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x))) / Math.PI;
+      const tail = quadSmooth((t) => (Math.exp(n * t) + sgn * Math.exp(-n * t)) * Math.exp(-x * Math.sinh(t)), 0, Math.asinh(Math.max(1, (800 + Math.abs(n) * 20) / x))) / Math.PI;
       return a - tail;
     }
     // Complete elliptic integrals K(k), E(k) (modulus k, |k| < 1) by the AGM; incomplete via Carlson.
@@ -1000,7 +1026,7 @@
       let sum = 0, zk = 1; for (let k = 1; k < 100000; k++) { tick(); zk *= z; const add = zk / Math.pow(k, s); sum += add; if (Math.abs(add) < 1e-17 * Math.abs(sum)) break; }
       return sum;
     }
-    // Adaptive Gauss–Kronrod (7/15) integration, also used by integral(x, a, b, …).
+    // Adaptive Gauss–Kronrod (7/15).
     const XGK = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0];
     const WGK = [0.022935322010529224963732008058970, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.169004726639267902826583426598550, 0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714];
     const WG = [0.129484966168869693270611432679082, 0.279705391489276667901467771423780, 0.381830050505118944950369775488975, 0.417959183673469387755102040816327];
@@ -1009,48 +1035,340 @@
       for (let j = 0; j < 7; j++) { const dx = h * XGK[j]; const f1 = f(c - dx), f2 = f(c + dx); k += WGK[j] * (f1 + f2); if (j % 2 === 1) g += WG[(j - 1) / 2] * (f1 + f2); }
       return [k * h, Math.abs((k - g) * h)];
     }
-    // A non-integrable singularity at s (approached from one side): |f| grows at least like 1/d, so
-    // d·|f(s + d)| does not shrink as d does. An integrable one (d^-p, p < 1) shrinks.
-    // The distances are base·1e-4…1e-8; next to an exact 0 they can go far closer.
-    function singular(f, s, side, base) {
-      const d = (s === 0 ? [1e-7, 1e-10, 1e-13] : [1e-4, 1e-6, 1e-8]).map((k) => side * k * base);
-      const g = d.map((x) => Math.abs(x) * Math.abs(f(s + x)));
-      return g.every((v) => Number.isFinite(v) && v > 0) && g[1] >= 0.999 * g[0] && g[2] >= 0.999 * g[1];
-    }
-    // set when an integral was found not to converge, so the screen can say why there is no number
-    let diverged = false;
-    function takeDiverged() { const d = diverged; diverged = false; return d; }
-    const diverge = () => { diverged = true; return NaN; };
-    function integrate(f, a, b, tol) {
-      if (!Number.isFinite(a) || !Number.isFinite(b)) {
-        // map an infinite range onto a finite one: x = t / (1 − t²)
-        if (a === b) return 0;
-        const g = (t) => { const x = t / (1 - t * t); const w = (1 + t * t) / ((1 - t * t) * (1 - t * t)); const v = f(x) * w; return Number.isFinite(v) ? v : 0; };
-        const lo = Number.isFinite(a) ? (a === 0 ? 0 : (-1 + Math.sqrt(1 + 4 * a * a)) / (2 * a)) : -1;
-        const hi = Number.isFinite(b) ? (b === 0 ? 0 : (-1 + Math.sqrt(1 + 4 * b * b)) / (2 * b)) : 1;
-        return integrate(g, lo, hi, tol);
-      }
-      tol = tol || 1e-12; if (a === b) return 0;
-      const scale = Math.min(1, Math.abs(b - a));
-      if (singular(f, a, b > a ? 1 : -1, Math.abs(a) || scale) || singular(f, b, b > a ? -1 : 1, Math.abs(b) || scale)) return diverge();
+    // For the Bessel functions above: a smooth, bounded integrand on a finite range. integral() uses integrate().
+    function quadSmooth(f, a, b) {
+      const tol = 1e-12; if (a === b) return 0;
       const stack = [[a, b]]; let total = 0, n = 0;
       const whole = gk(f, a, b); if (whole[1] <= tol * Math.max(1, Math.abs(whole[0]))) return whole[0];
       while (stack.length && n < 20000) {
         tick();
         const [x0, x1] = stack.pop(); const [v, e] = gk(f, x0, x1); n++;
-        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0))) total += v;
-        else if (Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) {
-          // could not be resolved at any width: see whether something here is not integrable
-          const s = (x0 + x1) / 2;
-          // s is only known to within the interval, so the probes stay well outside it
-          const base = Math.max(1, Math.abs(s));
-          if (singular(f, s, 1, base) || singular(f, s, -1, base)) return diverge();
-          total += v;
-        } else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
+        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0)) || Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) total += v;
+        else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
       }
-      // parts of the range never looked at: a partial total is not the integral
-      if (stack.length) return diverge();
-      return total;
+      return stack.length ? NaN : total;
+    }
+
+    // ---- integral(x, a, b, …) ----
+    // The range is cut into pieces. Away from its ends a piece is integrated in x; towards an end s, or towards
+    // infinity, in v with |x − s| = exp(∓v), where a power of the distance becomes an exponential: that covers
+    // every order of magnitude, so neither an unbounded end nor an unknown scale is missed. What lies past the last
+    // distance floating point can tell apart is added from the power law the integrand follows there (powerTail),
+    // or, when it oscillates for ever, from the sum of its half-waves (waveTail).
+    // The answer is a number only when the error estimate says it is right; otherwise NaN and one of two flags:
+    // diverged (it has no value) or imprecise (it could not be worked out well enough — it may or may not have one).
+    // The same algorithm as Special::integrate in PHP; both engines must give the same answers.
+    let diverged = false, imprecise = false;
+    function takeDiverged() { const d = diverged; diverged = false; return d; }
+    function takeImprecise() { const d = imprecise; imprecise = false; return d; }
+    const INT_GOAL = 1e-10, INT_ACCEPT = 2e-9;      // relative error aimed at, and the largest one shown as an answer
+    const INT_ROUND = 2e-14, INT_ROUND_ACCEPT = 1e-13; // the same, relative to ∫|f| (rounding, when parts cancel)
+    const INT_PANELS = 16000;
+    const LN16 = 2.772588722239781, LN4 = 1.3862943611198906, LN2 = 0.6931471805599453;
+    // weights that carry the four outermost nodes on to the edge of a panel (cubic through them)
+    const EDGE = [0, 1, 2, 3].map((i) => [0, 1, 2, 3].reduce((p, j) => (j === i ? p : p * (1 - XGK[j]) / (XGK[i] - XGK[j])), 1));
+    // One panel: Gauss–Kronrod on [a, b] in the variable of the map [kind, s, dir]: kind 0 is x itself, kind ∓1 is
+    // v with x = s + dir·exp(kind·v). k value, e error, q the part of it that is |K − G|, s ∫|f|, top the largest
+    // |integrand|, high the largest |integrand|·exp(−v), bad how many of the 15 points gave no finite value and hole how
+    // many of those no value at all (NaN), wave whether the sign changes, from the panel this one is half of.
+    function panel(f, map, a, b, from) {
+      const c = (a + b) / 2, h = (b - a) / 2, kind = map[0];
+      let bad = 0, hole = 0, top = 0, high = 0, pos = false, neg = false;
+      const all = [];
+      const at = (u, edge) => {
+        tick();
+        let x = u, w = 1; if (kind) { w = Math.exp(kind * u); x = map[1] + map[2] * w; if (map[1] !== 0) w = Math.abs(x - map[1]); } // the distance actually taken
+        let v = f(x);
+        // one undefined point (0/0) in an otherwise good place: take the value right beside it
+        if (Number.isNaN(v)) v = kind ? f(map[1] + map[2] * w * (1 + 1e-9)) : f(x + 1e-9 * h);
+        v *= w;
+        if (edge) return v;
+        if (!Number.isFinite(v)) { bad++; if (Number.isNaN(v)) hole++; v = 0; }
+        all.push(v); const m = Math.abs(v), t = kind > 0 ? m / w : m * w; if (m > top) top = m; if (t > high) high = t; if (v > 0) pos = true; else if (v < 0) neg = true;
+        return v;
+      };
+      const mid = at(c); let k = WGK[7] * mid, g = WG[3] * mid, s = WGK[7] * Math.abs(mid);
+      for (let j = 0; j < 7; j++) {
+        const dx = h * XGK[j], f1 = at(c - dx), f2 = at(c + dx);
+        k += WGK[j] * (f1 + f2); s += WGK[j] * (Math.abs(f1) + Math.abs(f2)); if (j % 2 === 1) g += WG[(j - 1) / 2] * (f1 + f2);
+      }
+      // the error as QUADPACK estimates it: |K − G| belongs to the 7-point rule, the 15-point one is far better once both are close
+      const avg = k / 2; let vary = WGK[7] * Math.abs(mid - avg); for (let j = 0; j < 7; j++) vary += WGK[j] * (Math.abs(all[2 * j + 1] - avg) + Math.abs(all[2 * j + 2] - avg));
+      // (true of a smooth integrand, where halving makes |K − G| collapse; where it does not, |K − G| is all there is to go by)
+      const d = Math.abs(k - g), rough = from && d * h > 0.01 * from.d; let e = vary > 0 && !rough ? Math.min(d, vary * Math.pow(200 * d / vary, 1.5)) : d; const q = e * h;
+      // no node lies in the outer 0.4 % at either side: a jump there shows only in the value at the edge
+      for (let i = 1; i < 3; i++) { const miss = Math.abs(at(i === 1 ? a : b, true) - EDGE.reduce((t, w, j) => t + w * all[2 * j + i], 0)); if (miss > 1e-4 * vary && miss < Infinity) e += 0.0086 * miss; }
+      return { map, a, b, k: k * h, e: e * h, q, d: d * h, rough, s: s * h, top, high, bad, hole, wave: pos && neg, sign: pos && !neg ? 1 : neg && !pos ? -1 : 0, depth: from ? from.depth + 1 : 0, from };
+    }
+    // Whether halving n times has reduced the error by no more than a factor `by` each: far less than at a jump (0.7),
+    // or than where the integrand is smooth (0.4: a jump, or a point where it slowly grows without bound).
+    function slow(p, n, by = 0.7) { let q = p; for (let i = 0; i < n; i++) { q = q.from; if (!q) return false; } return p.q > Math.pow(by, n) * q.q; }
+    // Panels from v0 outwards towards an end, until what comes is negligible (done) or cannot be evaluated (limit).
+    function march(f, end, area, eco) {
+      const { map, v0, vMax } = end, far = map[0] > 0; const list = [];
+      const core = far ? (eco ? 23 : 46) : v0;
+      let v = v0, quiet = 0, state = 'limit', sum = area;
+      while (v < vMax - 1e-9) {
+        let w = far ? (v < 11.5 ? (eco ? 0.5 : 0.1) : v < core ? (eco ? 1 : 0.35) : LN16) : v < 46 ? (eco ? 2 : 1) : LN16;
+        if (v + 1.5 * w > vMax) w = vMax - v;
+        const p = panel(f, map, v, v + w);
+        if (p.bad) { end.stop = p.hole ? 'hole' : 'overflow'; break; }
+        list.push(p); sum += p.s; v += w;
+        quiet = p.s <= 1e-17 * sum ? quiet + 1 : 0;
+        // (a feature on a scale not reached yet looks like nothing at all, so a stretch of zeros is followed further)
+        if (v >= core && quiet >= 3 && sum > 0 && (sum > area || v >= 46)) { state = 'done'; break; }
+      }
+      const last = list[list.length - 1];
+      if (last && last.s <= 1e-15 * sum) {
+        state = 'done';
+        // from something to nothing at all, 1e40 away or more: that is x² and the like passing 1e308, not the integrand ending
+        let n = list.length; while (n && list[n - 1].s === 0) n--;
+        if (n < list.length && n && list[n - 1].b > 92 && list[n - 1].s > 1e-15 * sum) { list.length = n - 1; v = n > 1 ? list[n - 2].b : v0; state = 'limit'; }
+      }
+      // how far the integrand keeps changing sign while it still matters
+      let span = 0, sign = 0;
+      for (const p of list) { if (p.wave || (p.sign && sign && p.sign !== sign)) { p.turns = true; if (p.s > 1e-11 * sum) span += p.b - p.a; } if (p.sign) sign = p.sign; }
+      const tail = list.slice(-4).filter((p) => p.turns).length;
+      end.list = list; end.vEnd = v; end.state = state; end.span = span; end.waves = span >= 12 || (state === 'limit' && tail >= 2);
+      return sum - area;
+    }
+    // Growing ever faster, or steadily, right up to where floating point ends: no value.
+    function growing(list) {
+      const l = list.slice(-6); if (l.length < 6 || l[0].sign === 0 || l.some((p) => p.sign !== l[0].sign)) return false;
+      const at = (p) => p.b - (1 - XGK[0]) / 2 * (p.b - p.a); let was = 0.3; // the outermost node, where the largest value is
+      for (let i = 1; i < 6; i++) { const r = Math.log(l[i].top / l[i - 1].top) / (at(l[i]) - at(l[i - 1])); if (!(r >= 0.98 * was)) return false; was = r; }
+      return true;
+    }
+    // The part of an end past v: the integrand is g = q^r (c0 + c1 q + c2 q²), q = exp(−v), fitted there; its integral
+    // to v = ∞ is exact. Tried at several v, keeping the one that agrees best with the next one plus the panel between.
+    // Returns { v, k, e }, or { diverged } / { imprecise } / { undefined }.
+    function powerTail(f, end, area) {
+      const { map, v0, vEnd } = end; if (growing(end.list)) return { diverged: true };
+      // cut short where the integrand could not be evaluated: it has no value there, or is too large a number
+      if (end.stop) return end.stop === 'hole' && map[0] < 0 ? { undefined: true } : { imprecise: true };
+      const g = (w) => f(map[1] + map[2] * w) * w;
+      const fit = (v) => {
+        // at the distances d, 2d, 4d, 8d (inwards), d being one floating point holds exactly
+        let d = Math.exp(map[0] * v); if (map[0] < 0) d = Math.abs(map[1] + map[2] * d - map[1]);
+        v = map[0] * Math.log(d);
+        const y = [0, 1, 2, 3].map((i) => g(d * Math.pow(2, -map[0] * i)));
+        const same = y.every((z) => Number.isFinite(z) && z !== 0 && (z > 0) === (y[0] > 0)); if (!same) return null;
+        const l = [0, 1, 2].map((i) => Math.log(y[i + 1] / y[i]) / LN2);
+        const r1 = 2 * l[0] - l[1], r2 = 2 * l[1] - l[2], r = (4 * r1 - r2) / 3;
+        const z = [0, 1, 2].map((i) => y[i] * Math.pow(2, -i * r));
+        const c2 = (z[2] - 3 * z[1] + 2 * z[0]) / 6, c1 = z[1] - z[0] - 3 * c2, c0 = z[0] - c1 - c2;
+        return { v, r, k: r > 0 ? c0 / r + c1 / (r + 1) + c2 / (r + 2) : NaN };
+      };
+      const open = map[0] > 0 || map[1] === 0; // floating point reaches as far as it can count, not only to the spacing around s
+      const n = Math.min(open ? 24 : 100, Math.floor((vEnd - v0) / LN4));
+      const fits = []; for (let i = n; i >= 0; i--) { const v = vEnd - i * LN4; if (v - 3 * LN2 >= v0 - 1e-9) fits.push(fit(v)); }
+      const good = fits.filter((x) => x);
+      if (good.length < 3) return { imprecise: true };
+      // the exponent: where two neighbouring fits agree best
+      let best = null;
+      for (let i = 0; i + 1 < fits.length; i++) if (fits[i] && fits[i + 1]) { const d = Math.abs(fits[i].r - fits[i + 1].r); if (!best || d < best.d) best = { d, r: fits[i].r }; }
+      if (!best) return { imprecise: true };
+      if (open) {
+        const last = good[good.length - 1], half = fit((Math.max(v0, 0) + last.v) / 2);
+        if (half && last.v > 100 && Math.abs(last.r) > 1e-8 && Math.abs(last.r - half.r) > 0.1 * Math.abs(last.r)) {
+          // the exponent itself fades like m/v: the integrand is 1/(d·ln(d)^m), which has a value only for m > 1
+          const m = last.r * last.v;
+          return last.r < 0.05 && m <= 1.005 ? { diverged: true } : { imprecise: true };
+        }
+      }
+      if (best.r < -1e-4 && best.d < 0.1 * Math.abs(best.r)) return { diverged: true };
+      if (best.r <= 1e-8) return best.d < 1e-6 ? { diverged: true } : { imprecise: true };
+      const gap = [];
+      for (let i = 0; i + 1 < fits.length; i++) {
+        if (!fits[i] || !fits[i + 1]) { gap.push(NaN); continue; }
+        const p = panel(f, map, fits[i].v, fits[i + 1].v);
+        gap.push(p.bad ? NaN : Math.abs(fits[i].k - fits[i + 1].k - p.k) + 1e-16 * Math.abs(fits[i].k));
+      }
+      // not before a place the integrand does not pass smoothly, such as a jump right beside the end (rounding of the distance apart)
+      let from = -Infinity;
+      for (const p of end.list) if (p.e > Math.max(1e-11 * area, 2e-15 * Math.abs(map[1]) / Math.exp(map[0] * (map[0] > 0 ? p.a : p.b)) * p.s)) from = p.b;
+      let out = null;
+      for (let i = 0; i < gap.length && !(out && out.e <= 1e-12 * area); i++) { // the first good enough: further out there is only more rounding
+        if (!Number.isFinite(gap[i]) || fits[i].v < from - 1e-9) continue;
+        // the steps still to come add up like a geometric series
+        const next = Number.isFinite(gap[i + 1]) ? gap[i + 1] : gap[i], before = i && Number.isFinite(gap[i - 1]) ? gap[i - 1] : gap[i];
+        const rate = gap[i] <= 1e-12 * Math.abs(fits[i].k) ? 0.9 : Math.min(0.9999, gap[i] / before);
+        const e = Math.max(gap[i], next) / (1 - rate);
+        if (!out || e < out.e) out = { v: fits[i].v, k: fits[i].k, e };
+      }
+      return out || { imprecise: true };
+    }
+    // The part of an end where the integrand changes sign for ever: the half-waves between its zeros, summed as an
+    // alternating series (repeated means). { v, k, e } with v where the first zero is, or { diverged } / { imprecise }.
+    function waveTail(f, end) {
+      const { map, v0, list } = end, far = map[0] > 0;
+      // t grows towards the end
+      const F = (t) => { tick(); return far ? f(map[1] + map[2] * t) : f(map[1] + map[2] / t) / (t * t); };
+      const fail = { imprecise: true };
+      // the height of the waves (in t) along the way: no value unless it dies away, none trusted if it comes back
+      const block = []; for (let i = 0; i < list.length; i += 5) { let m = 0; for (const p of list.slice(i, i + 5)) m = Math.max(m, p.high); block.push([list[i].a, m]); }
+      const first = list.findIndex((p) => p.turns); if (first < 0) return fail;
+      const heights = block.filter((x) => x[0] >= list[first].a).map((x) => x[1]); if (heights.length < 2) return fail;
+      const zero = (t, dt) => {
+        let a = t, fa = F(a), n = 0;
+        while (n++ < 4000) {
+          let b = a + dt; const fb = F(b); if (!Number.isFinite(fb)) return NaN;
+          if (fa !== 0 && fb !== 0 && (fa > 0) !== (fb > 0)) {
+            for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if (m <= a || m >= b) break; const fm = F(m); if ((fm > 0) === (fa > 0) && fm !== 0) a = m; else b = m; }
+            return (a + b) / 2;
+          }
+          a = b; fa = fb;
+        }
+        return NaN;
+      };
+      const t0 = Math.exp(Math.max(v0, list[first].a));
+      let dt = t0 * 0.02, z0 = NaN, gap = NaN, found = false;
+      for (let i = 0; i < 14 && !found; i++) {
+        z0 = zero(t0, dt); if (Number.isNaN(z0)) return fail;
+        const z1 = zero(z0 + 0.05 * dt, dt), z2 = zero(z0 + 0.007 * dt, dt / 7); gap = z1 - z0;
+        if (gap >= 4 * dt && Math.abs(z1 - z2) <= 1e-6 * gap) found = true; else dt = Math.min(dt / 5, gap > 0 ? gap / 6 : dt / 5);
+      }
+      if (!found) return fail;
+      const N = 48, part = [], sums = []; let z = z0, sum = 0, area = 0, err = 0;
+      for (let i = 0; i < N; i++) {
+        const nz = zero(z + 0.05 * gap, gap / 6); if (Number.isNaN(nz)) return fail;
+        const m = (z + nz) / 2, p = gk(F, z, m), q = gk(F, m, nz), I = p[0] + q[0];
+        if (!Number.isFinite(I) || I === 0 || (i && (I > 0) === (part[i - 1] > 0))) return fail;
+        gap = nz - z; z = nz; sum += I; area += Math.abs(I); err += p[1] + q[1]; part.push(I); sums.push(sum);
+      }
+      const late = block.filter((x) => x[0] >= Math.log(z)).map((x) => x[1]);
+      const fall = Math.abs(part[N - 1] / part[N / 2 - 1]);
+      const left = late.length ? late[late.length - 1] / heights[0] : 1;
+      if (fall > 0.98 && left > 0.01) return far && end.vEnd > 100 && left >= 0.8 ? { diverged: true } : fail;
+      if (late.length && Math.max(...late) > 1.5 * heights[0]) return fail;
+      const mean = (to) => { let r = sums.slice(8, to); while (r.length > 1) r = r.slice(1).map((x, i) => (x + r[i]) / 2); return r[0]; };
+      const k = mean(N), e = Math.max(Math.abs(k - mean(N - 3)), Math.abs(k - mean(N - 8))) + err;
+      return { v: Math.log(z0), k, e, s: area };
+    }
+    // Where |f| is largest in a panel that no amount of halving resolves, if f is unbounded there; undefined otherwise.
+    function singularPoint(f, p) {
+      const X = (u) => (p.map[0] ? p.map[1] + p.map[2] * Math.exp(p.map[0] * u) : u);
+      let a = Math.min(X(p.a), X(p.b)), b = Math.max(X(p.a), X(p.b)); const w0 = b - a; a -= w0; b += w0;
+      const size = (x) => { const v = Math.abs(f(x)); return Number.isNaN(v) ? -1 : v; };
+      let s = (a + b) / 2;
+      for (let i = 0; i < 40; i++) {
+        const h = (b - a) / 32; let m = -2;
+        for (let j = 0; j <= 32; j++) { tick(); const x = a + j * h, v = size(x); if (v > m) { m = v; s = x; } }
+        if (m === Infinity || h <= 1e-17 * Math.abs(s) || h === 0) break;
+        a = s - h; b = s + h;
+      }
+      const wide = w0 * Math.pow(2, p.depth), base = Math.min(Math.abs(s) || wide, wide); // the scale of the panel this one came from
+      return [1, -1].some((d) => { const z = [1e-5, 1e-6, 1e-7, 1e-8, 1e-9].map((q) => size(s + d * q * base)); return z[0] >= 0 && z.every((v, i) => i === 0 || v > 1.01 * z[i - 1]); }) ? s : undefined;
+    }
+    // The integral over consecutive cuts. { k } or { diverged } / { imprecise } / { undefined } / { cut } (a point to cut at first).
+    function integrateCuts(f, cuts, eco, waves) {
+      let list = [], ends = [], area = 0; const add = (p) => { list.push(p); area += p.s; };
+      const plain = [0, 0, 1];
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        let p = cuts[i], q = cuts[i + 1];
+        if (p === -Infinity || q === Infinity) {
+          const s = p === -Infinity ? q : p, dir = p === -Infinity ? -1 : 1, D = Math.max(1, Math.abs(s));
+          ends.push({ map: [1, s, dir], v0: Math.log(D), vMax: 700 });
+          if (dir > 0) q = s + D; else p = s - D;
+        }
+        const L = q - p, h = L / 64;
+        if (eco) {
+          const four = [0, 1, 2, 3].map((j) => panel(f, plain, p + j * L / 4, j === 3 ? q : p + (j + 1) * L / 4));
+          const s = four.reduce((t, x) => t + x.s, 0);
+          if (four.every((x) => !x.bad) && four.reduce((t, x) => t + x.e, 0) <= 1e-13 * s && s > 0) { four.forEach(add); continue; }
+        }
+        // the panels must meet exactly, also where floating point is coarse
+        const n = eco ? 8 : 62, from = p + h, to = q - h; let x0 = from;
+        for (let j = 1; j <= n; j++) { const x1 = j === n ? to : from + 62 * h * j / n; add(panel(f, plain, x0, x1)); x0 = x1; }
+        for (const [s, dir, m] of [[p, 1, from], [q, -1, to]]) {
+          const near = Math.abs(s) * 1.4e-14, d = Math.abs(m - s); // closer than near, the distance from s is mostly rounding
+          if (h <= 64 * near) add(panel(f, plain, Math.min(s, m), Math.max(s, m)));
+          else ends.push({ map: [-1, s, dir], v0: -Math.log(d), vMax: s === 0 ? 700 : -Math.log(near), edge: m });
+        }
+      }
+      if (list.some((p) => p.bad === 15)) return { undefined: true };
+      let k0 = 0, e0 = 0;
+      for (const end of ends) area += march(f, end, area, eco);
+      for (const end of ends) {
+        if (end.edge !== undefined) {
+          // nothing special at this end: one panel in x does better than the logarithmic ones, and they agree
+          const p = panel(f, plain, Math.min(end.map[1], end.edge), Math.max(end.map[1], end.edge));
+          let k = 0, e = 0; for (const x of end.list) { k += x.k; e += x.e; }
+          // (on a short range far from 0 the logarithmic ones stop early and their distances are rounded: allow for both)
+          const rest = end.state === 'limit' && end.list.length ? 2 * end.list[end.list.length - 1].top : 0;
+          const coarse = 4e-16 * Math.abs(end.map[1]) / Math.abs(end.edge - end.map[1]);
+          if (!p.bad && !end.stop && p.e <= 2e-11 * area && Math.abs(p.k - k) <= e + rest + (1e-12 + coarse) * area) { list.push(p); continue; }
+        }
+        if (end.state === 'done' && !end.waves && !(waves && end.span >= 5)) { list.push(...end.list); continue; }
+        const t = end.waves || (waves && end.span >= 5) ? waveTail(f, end) : powerTail(f, end, area);
+        if (t.diverged || t.undefined) return t;
+        if (t.imprecise) {
+          // no sign changes, yet the mean height grows: whatever the details, the area does too
+          const n = end.list.length, m = Math.floor(n / 2), one = n && end.list[n - 1].sign && end.list.every((p) => p.sign === end.list[n - 1].sign);
+          if (one && n > 40 && end.vEnd > 100 && end.list.slice(m).every((p, i) => i === 0 || p.s > end.list[m + i - 1].s)) return { diverged: true };
+          return t;
+        }
+        k0 += t.k; e0 += t.e; area += t.s || Math.abs(t.k);
+        let at = end.v0;
+        for (const p of end.list) if (p.b <= t.v + 1e-9) { list.push(p); at = p.b; }
+        if (t.v > at + 1e-9) list.push(panel(f, end.map, at, t.v));
+      }
+      const inside = (s) => s !== undefined && s > cuts[0] && s < cuts[cuts.length - 1] && !cuts.includes(s);
+      let count = list.length, was = Infinity, stall = 0;
+      for (;;) {
+        let k = k0, e = e0, bad = false; area = Math.abs(k0);
+        for (const p of list) { k += p.k; e += p.e; area += p.s; if (p.bad) bad = true; }
+        const goal = Math.max(INT_GOAL * Math.abs(k), INT_ROUND * area), right = !bad && e <= Math.max(INT_ACCEPT * Math.abs(k), INT_ROUND_ACCEPT * area);
+        // a spike of both signs within one panel cancels in the sum without being resolved
+        const spike = (p) => p.wave && p.depth < 60 && p.s > goal && p.top * (p.b - p.a) > 5 * p.s;
+        // good enough and no longer improving: what is left is the rounding in the integrand itself
+        stall = e > 0.7 * was ? stall + 1 : 0; was = e;
+        if (right && (e - e0 <= goal || stall >= 3) && !list.some(spike)) return { k, area };
+        // where halving gains nothing: is the integrand unbounded there?
+        let worst = null; for (const p of list) if (!p.seen && (!worst || p.q > worst.q) && (slow(p, 8) || (p.depth % 4 === 0 && slow(p, 8, 0.4)))) worst = p;
+        if (worst) { const s = singularPoint(f, worst); if (inside(s)) return { cut: s }; worst.seen = true; }
+        // halve the panels with the largest errors, as many as it takes for the rest to add up to little
+        const errors = list.map((p) => p.e).sort((x, y) => x - y); let share = 0, rest = 0;
+        for (const x of errors) { rest += x; if (rest > goal / 2) break; share = x; }
+        const next = []; let split = 0;
+        for (const p of list) {
+          if (p.done || !(p.bad || p.e > share || spike(p)) || (!p.bad && p.e <= 4e-15 * p.s && !spike(p))) { next.push(p); continue; }
+          if (p.bad === 15) return p.map[0] ? { imprecise: true } : { undefined: true };
+          const m = (p.a + p.b) / 2, last = !(m > p.a && m < p.b);
+          if (p.depth === 30 || last) { const s = singularPoint(f, p); if (inside(s)) return { cut: s }; if (p.bad) return { imprecise: true }; }
+          if (p.depth >= 60 || last) { p.done = true; next.push(p); continue; }
+          const l = panel(f, p.map, p.a, m, p), r = panel(f, p.map, m, p.b, p); split++;
+          // Next to a point where the integrand is not smooth the two rules can agree by chance, and a half that is
+          // wrong looks exact. So a half is believed only when halving no longer changed the sum by much; until
+          // then what it did change, or a part of the error before, is the measure.
+          if (!p.bad && !l.bad && !r.bad) { const off = Math.max(0.3 * Math.abs(p.k - l.k - r.k), p.rough ? 0.2 * p.e : 0); if (l.e + r.e < 0.2 * off) { l.e = Math.max(l.e, off); r.e = Math.max(r.e, off); } }
+          next.push(l, r);
+        }
+        count += 2 * split;
+        if (split && count <= INT_PANELS) { list = next; continue; }
+        if (right) return { k, area };
+        return split && !waves && ends.some((x) => x.span >= 5) ? { retry: true } : { imprecise: true };
+      }
+    }
+    // how: { eco } a cheaper look for an integrand that is itself slow (an integral inside an integral);
+    // { zero } the integrand may well be 0 everywhere. Without it, finding nothing but zeros is not an answer: exp(−(x−1e9)²)
+    // is 0 in floating point at every point tried.
+    function integrate(f, a, b, how) {
+      how = how || {};
+      if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
+      if (a === b) return 0;
+      if (a > b) return -integrate(f, b, a, how);
+      let cuts = a < 0 && b > 0 ? [a, 0, b] : [a, b], waves = false;
+      for (let i = 0; i < 12; i++) {
+        const r = integrateCuts(f, cuts, how.eco, waves);
+        if (r.cut !== undefined) { cuts = cuts.concat(r.cut).sort((x, y) => x - y); continue; }
+        if (r.retry) { waves = true; continue; }
+        if (r.diverged) { diverged = true; return NaN; }
+        if (r.undefined) return NaN;
+        if (r.imprecise || (r.area === 0 && !how.zero)) break;
+        return Math.abs(r.k) <= 4e-16 * r.area ? 0 : r.k; // the parts cancel to the last digit
+      }
+      imprecise = true; return NaN;
     }
     // Numerical derivative of order 1–4 by Richardson-extrapolated central differences.
     function derivative(f, x, order) {
@@ -1106,7 +1424,7 @@
       chi2pdf, chi2cdf, chi2inv, tpdf, tcdf, tinv, fpdf, fcdf, finv, binompdf, binomcdf, poisspdf, poisscdf,
       exppdf, expcdf, expinv, lognpdf, logncdf, logninv, weibpdf, weibcdf, weibinv, geompdf, geomcdf, hygepdf, nbinpdf,
       erfinv, expint, ei, si, ci, besselj, bessely, besseli, besselk, ellipk, ellipe, ellipf, ellipeinc, polylog,
-      _integrate: integrate, _takeDiverged: takeDiverged, _derivative: derivative, _findRoot: findRoot,
+      _integrate: integrate, _takeDiverged: takeDiverged, _takeImprecise: takeImprecise, _derivative: derivative, _findRoot: findRoot,
       _tick: tick, _onTick: (fn) => { onTick = fn; },
       gcd, lcm, fact, binom, perm, isprime, nextprime, prevprime, primepi, nthprime, phi, sigma, tau, mu,
       omega, bigomega, radical: rad, lpf, gpf, carmichael, powmod, modinv, crt, fib, lucas, catalan, bell, partitions,
@@ -1239,7 +1557,8 @@
     function neg(a) { if (isA(a)) return a.map(neg); if (isC(a)) return simp(new Cx(-a.re, -a.im)); return -a; }
     // Lift a numeric function over lists/matrices; complex arguments use cfn when given.
     function lift(fn, cfn) {
-      const f = function () {
+      const f = function (x) {
+        if (typeof x === 'number' && arguments.length === 1) return fn(x); // the usual case, without the detour
         const args = Array.from(arguments);
         const ai = args.findIndex(isA);
         if (ai >= 0) return args[ai].map((x) => { const a2 = args.slice(); a2[ai] = x; return f.apply(null, a2); });
@@ -1408,7 +1727,21 @@
   }
   // Which argument is the body (the part the counter lives in).
   function binderBody(n) { const k = n.name.toLowerCase(); return k === 'deriv' ? n.args[2] : n.args[n.args.length - 1]; }
-  function evalBinder(n, scope) {
+  // Whether a formula is slow to evaluate: another sum, product, integral, derivative or equation inside it, or a function that is one.
+  function isSlow(n) { return !!n && ((n.type === 'call' && (isBinder(n) || /^(bessel|polylog)/i.test(n.name) || n.args.some(isSlow))) || isSlow(n.arg) || isSlow(n.l) || isSlow(n.r)); }
+  // Whether an integrand found to be 0 wherever it was looked at can be taken to be 0: a factor of it is, or nothing
+  // in it fades to 0 the way exp(−x²) does (which is 0 in floating point nearly everywhere, and still has an area).
+  const NO_FADING = ['if', 'piecewise', 'min', 'max', 'abs', 'sign', 'floor', 'ceil', 'trunc', 'round', 'roundto', 'frac', 'mod', 'clamp', 'sqrt', 'and', 'or', 'xor', 'not'];
+  function mayBeZero(n, k, scope) {
+    const factor = (m) => (!mentionsVar(m, k) ? evalAST(m, scope) === 0 : m.type === 'unary' ? factor(m.arg)
+      : m.type === 'bin' && (m.op === '*' ? factor(m.l) || factor(m.r) : m.op === '/' ? factor(m.l) : (m.op === '+' || m.op === '-') && factor(m.l) && factor(m.r)));
+    const steady = (m) => m.type === 'num' || m.type === 'const' || m.type === 'var' || (m.type === 'unary' ? steady(m.arg)
+      : m.type === 'bin' ? steady(m.l) && steady(m.r) && (m.op !== '^' || m.r.type === 'num') : NO_FADING.includes(m.name.toLowerCase()) && m.args.every(steady));
+    return factor(n) || steady(n);
+  }
+  let binderDepth = 0; // how many of these are being worked out, one inside another
+  function evalBinder(n, scope) { binderDepth++; try { return evalBinderIn(n, scope); } finally { binderDepth--; } }
+  function evalBinderIn(n, scope) {
     const k = n.args[0].name; const kind = n.name.toLowerCase();
     const body = binderBody(n);
     const inner = Object.assign({}, scope);
@@ -1420,7 +1753,7 @@
       for (let i = Math.ceil(a); i <= b; i++) { inner[k] = i; const v = evalAST(body, inner); acc = VAL.bin(kind === 'sum' ? '+' : '*', acc, v); }
       return acc;
     }
-    if (kind === 'integral') { const a = evalAST(n.args[1], scope), b = evalAST(n.args[2], scope); if (typeof a !== 'number' || typeof b !== 'number') return NaN; return a > b ? -ML._integrate(f, b, a) : ML._integrate(f, a, b); }
+    if (kind === 'integral') { const a = evalAST(n.args[1], scope), b = evalAST(n.args[2], scope); if (typeof a !== 'number' || typeof b !== 'number') return NaN; return ML._integrate(f, a, b, { eco: binderDepth > 1 || isSlow(body), zero: mayBeZero(body, k, scope) }); }
     if (kind === 'deriv') { const x0 = evalAST(n.args[1], scope); const ord = n.args.length === 4 ? evalAST(n.args[3], scope) : 1; return ML._derivative(f, x0, ord); }
     if (kind === 'solve') {
       if (n.args.length === 3) return ML._findRoot(f, evalAST(n.args[1], scope));
@@ -1635,20 +1968,48 @@
   function extractVars(expr) { try { return collectVars(parseAST(expr), [], {}); } catch (e) { return []; } }
 
   // Numerically solve `expr` for `key` such that evaluating it (with the rest of
-  // `scope` held fixed) equals `target`: the secant method from several seed points,
-  // then bisection wherever a log-spaced scan sees the sign change. Every test is
-  // relative, because answers run from 1e-34 (Planck's constant) to 1e40: an
+  // `scope` held fixed) equals `target`. `now` is the value the input holds: the
+  // answer wanted is the one nearest to it, so the search starts there and works
+  // outwards (secant method, then a scan for a sign change on either side), and an
+  // answer of the other sign is given only when there is none of the same sign.
+  // Only then come fixed seed points and a log-spaced scan of all magnitudes. Every
+  // test is relative, because answers run from 1e-34 (Planck's constant) to 1e40: an
   // absolute tolerance accepted 0 for any of the small ones. Returns a finite
-  // number, or null when no value can be shown to be a solution.
-  function solveVar(expr, scope, key, target) {
+  // number, or null when no value can be shown to be a solution;
+  // solveVar.late then tells whether that is only because the time was up.
+  //
+  // A slow formula takes seconds, and the page must not stand still for them: given a `job`
+  // (solveJob()), the search throws PAUSE when its slice of time is used up. Called again with the
+  // same job it runs through the values already known at once and goes on from there (solveInSlices).
+  const SOLVE_MS = 3000, SLICE_MS = 50, PAUSE = {};
+  function solveJob() { const t = Date.now(); return { known: new Map(), near: t + SOLVE_MS / 3, first: t + SOLVE_MS * 2 / 3, until: t + SOLVE_MS, slice: Infinity }; }
+  async function solveInSlices(expr, scope, key, target, now, wanted) {
+    const job = solveJob();
+    for (;;) {
+      job.slice = Date.now() + SLICE_MS;
+      try { return solveVar(expr, scope, key, target, now, job); } catch (e) { if (e !== PAUSE) throw e; }
+      await new Promise((go) => setTimeout(go));
+      if (!wanted()) return null; // something else was typed meanwhile
+    }
+  }
+  function solveVar(expr, scope, key, target, now, job) {
     const ast = parseAST(expr);
-    const until = Date.now() + BUDGET_MS * 2;
+    job = job || solveJob();
+    const until = job.until;
+    const near = typeof now === 'number' && isFinite(now);
+    solveVar.late = false;
+    let limit = near ? job.first : until, short = false; // (the search from `now` must leave time for the others)
+    const known = job.known; // a slow formula is worked out once for each value tried
     const f = (x) => {
-      let v;
-      if (Date.now() > until) return NaN;
-      BUDGET.steps = 0; BUDGET.until = until;
+      let v = known.get(x);
+      if (v !== undefined) return v;
+      if (Date.now() > limit) { if (limit === until) solveVar.late = true; else short = true; return NaN; }
+      if (Date.now() > job.slice) throw PAUSE;
+      BUDGET.steps = 0; BUDGET.until = Math.min(until, Date.now() + BUDGET_MS);
       try { v = evalAST(ast, Object.assign({}, scope, { [key]: x })); } catch (e) { return NaN; } finally { BUDGET.until = 0; }
-      return (typeof v === 'number' && isFinite(v)) ? v - target : NaN;
+      v = (typeof v === 'number' && isFinite(v)) ? v - target : NaN;
+      known.set(x, v);
+      return v;
     };
     const genuine = (x) => {
       if (!isFinite(x)) return false;
@@ -1673,23 +2034,92 @@
         return target !== 0 && at <= 1e-9 * Math.abs(target) && ((a < 0 && c > 0) || (a > 0 && c < 0) || (at < Math.abs(a) && at < Math.abs(c)));
       });
     };
+    // The same equation turned over, 1/result = 1/target: a pole becomes an ordinary zero, so an
+    // answer close to one (1/(1 - p) = 100) is no longer hidden behind it.
+    const g = (x) => { const v = f(x); return v === 0 ? 0 : 1 / (v + target) - 1 / target; };
     const answer = (x) => (Math.abs(x) < 1e-7 && x !== 0 && f(0) === 0 && genuine(0) ? 0 : x);
-    for (const x0 of [1, 2, 0.5, 10, 100, -1, -10, -100, 0.1, -0.5, 1000, -1000]) {
-      let x1 = x0, x2 = x0 + (Math.abs(x0) > 1e-6 ? x0 * 1e-3 : 1e-3);
-      let f1 = f(x1);
-      if (!isFinite(f1)) continue;
+    const secant = (x0, h = f) => {
+      const goal = h === f ? target : 1 / target;
+      let x1 = x0, x2 = x0 + (x0 !== 0 ? x0 * 1e-3 : 1e-3);
+      let f1 = h(x1);
+      if (!isFinite(f1)) return null;
       for (let i = 0; i < 80; i++) {
-        const f2 = f(x2);
+        const f2 = h(x2);
         if (!isFinite(f2)) { x2 = (x2 + x1) / 2; continue; }
-        if (Math.abs(f2) <= 1e-13 * Math.abs(target) && genuine(x2)) return answer(x2);
+        if (Math.abs(f2) <= 1e-13 * Math.abs(goal) && genuine(x2)) return answer(x2);
         if (f2 === 0 || Math.abs(x2 - x1) <= 1e-15 * Math.abs(x2)) break;
         const denom = f2 - f1;
         if (denom === 0) break;
+        // as close as the rounding in the result lets it come
+        if (Math.abs(x2 - x1) <= 1e-9 * Math.abs(x2) && Math.abs(f2) >= Math.abs(f1) && genuine(x1)) return answer(x1);
         const xNext = x2 - f2 * (x2 - x1) / denom;
         if (!isFinite(xNext) || Math.abs(xNext) > 1e40) break;
         x1 = x2; f1 = f2; x2 = xNext;
       }
-      if (genuine(x2)) return answer(x2);
+      return genuine(x2) ? answer(x2) : null;
+    };
+    const crosses = (p, q) => (p < 0 && q > 0) || (p > 0 && q < 0);
+    const halve = (lo, hi, h = f) => {
+      let a = lo, b = hi, fa = h(a);
+      for (let i = 0; i < 200 && a !== b; i++) {
+        const m = (a + b) / 2;
+        if (m === a || m === b) break;
+        const fm = h(m);
+        if (!isFinite(fm)) break;
+        if (fm === 0) { a = b = m; break; }
+        if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
+      }
+      return [a, b];
+    };
+    // the solution between two points where the result lies on either side of the target. The sign
+    // also changes at a pole, and a solution may hide between a pole and the points beside it:
+    // then close in on the pole from both sides.
+    const between = (lo, hi) => {
+      const [a, b] = halve(lo, hi);
+      for (const x of a === b ? [a] : [a, b]) if (genuine(x)) return x;
+      for (const end of [lo, hi]) {
+        let x1 = end, f1 = f(end);
+        for (let d = (end - a) / 2; Math.abs(d) > 1e-13 * Math.abs(a) && Math.abs(d) > 1e-300; d /= 2) {
+          const x2 = a + d, f2 = f(x2);
+          if (!isFinite(f2)) break;
+          if (f2 === 0 && genuine(x2)) return x2;
+          if (crosses(f1, f2)) { const [p, q] = halve(x1, x2); for (const x of p === q ? [p] : [p, q]) if (genuine(x)) return x; }
+          x1 = x2; f1 = f2;
+        }
+      }
+      return null;
+    };
+    // both ends on the same side of the target, but the result has changed sign: it went through 0
+    // or through a pole, and on the way to a pole it may have met the target
+    const flips = (p, q) => target !== 0 && (p + target > 0) !== (q + target > 0) && (p > 0) === (q > 0);
+    const beyond = (lo, hi) => { for (const x of halve(lo, hi, g)) if (genuine(x)) return x; return null; };
+    let other = null; // a solution whose sign is not that of `now`
+    const fits = (x) => { if (x === null) return false; if (!near || now === 0 || x === 0 || (x > 0) === (now > 0)) return true; if (other === null) other = x; return false; };
+    if (near) {
+      if (Math.abs(f(now)) <= 1e-13 * Math.abs(target) && genuine(now)) return now;
+      const quick = secant(now);
+      if (quick !== null && now !== 0 && quick / now > 0.5 && quick / now < 2) return quick;
+      // outwards on both sides, by steps that grow from 0.1 % to a factor of 2
+      const at = now === 0 ? (s, side) => side * 1e-6 * (Math.exp(s) - 1) : (s, side) => now * Math.exp(side * s);
+      const ends = [1, -1].map((side) => ({ side, x: now, v: f(now), done: false }));
+      // (a slow formula leaves time for the searches below)
+      for (let s = 1e-3; s < 30 && Date.now() < job.near; s += Math.min(0.35 * s, 0.7)) {
+        for (const e of ends) {
+          if (e.done) continue;
+          const x = at(s, e.side), v = f(x);
+          if (v === 0 && genuine(x)) return x;
+          const y = crosses(e.v, v) ? between(e.x, x) : flips(e.v, v) ? beyond(e.x, x) : null;
+          if (y !== null) return answer(y);
+          e.x = x; e.v = v;
+        }
+      }
+      if (fits(quick)) return quick;
+      if (target !== 0) { const x = secant(now, g); if (fits(x)) return x; }
+      limit = until;
+    }
+    for (const x0 of [1, 2, 0.5, 10, 100, -1, -10, -100, 0.1, -0.5, 1000, -1000]) {
+      const x = secant(x0);
+      if (fits(x)) return x;
     }
     // nothing found by iteration: look for sign changes across the orders of magnitude
     const grid = [0];
@@ -1699,24 +2129,17 @@
     const spans = [];
     for (let i = 0; i < grid.length; i++) {
       if (values[i] === 0) spans.push([grid[i], grid[i]]);
-      else if (i && values[i] * values[i - 1] !== 0 && (values[i] > 0 ? values[i - 1] < 0 : values[i] < 0 && values[i - 1] > 0)) spans.push([grid[i - 1], grid[i]]);
+      else if (i && crosses(values[i - 1], values[i])) spans.push([grid[i - 1], grid[i]]);
     }
     // positive answers first, then those nearest 1 in size
     const rank = (s) => (s[1] <= 0 ? 1000 : 0) + Math.abs(Math.log10(Math.abs(s[1] || s[0]) || 1e-99));
     spans.sort((p, q) => rank(p) - rank(q));
     for (const [lo, hi] of spans) {
-      let a = lo, b = hi, fa = f(a);
-      for (let i = 0; i < 200 && a !== b; i++) {
-        const m = (a + b) / 2;
-        if (m === a || m === b) break;
-        const fm = f(m);
-        if (!isFinite(fm)) break;
-        if (fm === 0) { a = b = m; break; }
-        if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
-      }
-      for (const x of a === b ? [a] : [a, b]) if (genuine(x)) return x;
+      const x = lo === hi ? (genuine(lo) ? lo : null) : between(lo, hi);
+      if (fits(x)) return x;
     }
-    return null;
+    solveVar.late = other === null && (solveVar.late || short);
+    return other;
   }
 
   function fmtV(v) { if (!isFinite(v)) return String(v); const nn = Number(v.toPrecision(12)); return String(nn); }
@@ -2168,7 +2591,8 @@
                 <input type="number" step="any" inputmode="decimal" class="fb-solve-input" :value="solveTarget[f.id]" @input="setTarget(f, $event.target.value)" :placeholder="t('Enter the desired result')">
                 <span class="fb-runit" v-if="f.result_unit">{{ f.result_unit }}</span>
                 <span class="spacer"></span>
-                <span class="err-msg" v-if="solveErr[f.id]">⚠ {{ t('No solution found for this value.') }}</span>
+                <span class="fb-req" v-if="solveWait[f.id] === 'busy'" role="status">{{ t('Calculating…') }}</span>
+                <span class="err-msg" v-if="solveErr[f.id]">⚠ {{ solveErr[f.id] === 'late' ? t('The calculation is too large to finish.') : t('No solution found for this value.') }}</span>
                 <button class="btn xs" @click.stop="toggleSolve(f, solveFor[f.id])">{{ t('Cancel') }}</button>
               </div>
               <div class="fb-result" :class="{err: result(f).err, ok: result(f).ok}">
@@ -2472,6 +2896,7 @@
         </div>
         <div class="field"><label>{{ t('Notes') }}</label><textarea class="control" v-model="fForm.notes" rows="2"></textarea></div>
         </div>
+        <div v-if="fForm.saveError" role="alert" style="padding: 10px 18px 0"><span class="err-msg">⚠ {{ fForm.saveError }}</span></div>
         <div class="modal-foot">
           <button v-if="fForm.id" type="button" class="btn" @click="openVersions(fForm.id)">🕐 {{ t('Versions') }}</button>
           <span class="spacer"></span>
@@ -2826,6 +3251,8 @@
         solveFor: {},
         solveTarget: {},
         solveErr: {},
+        solveNow: {}, // what the input held when solving for it began: the search starts there
+        solveWait: {}, // a target or another input was changed and the answer is not worked out yet
         // templates are loaded on demand (not shipped in the bundle): a lightweight search
         // index fetched once when the picker opens, and full per-category bodies fetched
         // only when that category's group is expanded.
@@ -3972,6 +4399,9 @@
       ph(v) { return (v.default !== '' && v.default != null) ? String(v.default) : '0'; },
       scopeFor(f) {
         const scope = {}; const src = this.inputs[f.id] || {};
+        // solving, and no answer (yet): the default would be taken for the empty box and shown as if it were one
+        const key = this.solveFor[f.id];
+        if (key && (this.solveWait[f.id] || src[key] === '' || src[key] == null)) return null;
         for (const v of f.variables) {
           const val = inputValue(v, src[v.key]);
           if (val == null) return null;
@@ -3990,10 +4420,10 @@
         const scope = this.scopeFor(f);
         if (!scope) return { ok: false, err: false, text: '—' };
         try {
-          ML._takeDiverged();
+          ML._takeDiverged(); ML._takeImprecise();
           const val = evalTop(parseAST(f.expression), scope);
-          const diverged = ML._takeDiverged();
-          if (!valueOk(val)) return { ok: false, err: true, text: diverged ? '⚠ ' + T('The integral does not converge.') : ((val === Infinity || val === -Infinity) ? '∞' : '—') };
+          const diverged = ML._takeDiverged(), imprecise = ML._takeImprecise();
+          if (!valueOk(val)) return { ok: false, err: true, text: diverged ? '⚠ ' + T('The integral does not converge.') : imprecise ? '⚠ ' + T('The integral could not be calculated accurately enough. It may not converge.') : ((val === Infinity || val === -Infinity) ? '∞' : '—') };
           return { ok: true, err: false, text: fmtAny(val, f.decimals, fmtNum), value: val };
         } catch (e) { return { ok: false, err: true, text: '⚠ ' + (e.budget ? T('The calculation is too large to finish.') : (e.message || 'error')) }; }
       },
@@ -4002,20 +4432,46 @@
       setVar(f, key, val) {
         const inputs = this.inputs[f.id] || (this.inputs[f.id] = {});
         inputs[key] = val;
-        if (this.solveFor[f.id] && this.solveFor[f.id] !== key) this.applySolve(f);
+        if (this.solveFor[f.id] && this.solveFor[f.id] !== key) this.solveSoon(f);
       },
-      setTarget(f, val) { this.solveTarget[f.id] = val; this.applySolve(f); },
-      toggleSolve(f, key) {
-        if (this.solveFor[f.id] === key) { this.solveFor[f.id] = null; this.solveErr[f.id] = false; return; }
-        this.solveFor[f.id] = key;
+      setTarget(f, val) { this.solveTarget[f.id] = val; this.solveSoon(f); },
+      // once the typing pauses: solving after every character held the page up
+      solveSoon(f) {
+        const timers = this._solveT || (this._solveT = {});
+        clearTimeout(timers[f.id]);
         this.solveErr[f.id] = false;
+        this.solveWait[f.id] = true;
+        this.stopSolve(f);
+        timers[f.id] = setTimeout(() => { const now = this.formulas.find((x) => x.id === f.id); if (now) this.applySolve(now); }, 300);
+      },
+      // whatever search is under way, its answer is no longer wanted
+      stopSolve(f) { const runs = this._solveRun || (this._solveRun = {}); runs[f.id] = (runs[f.id] || 0) + 1; },
+      // no longer solving: a box left empty by a failed search gets its value back
+      endSolve(f) {
+        const key = this.solveFor[f.id]; if (!key) return;
+        const inputs = this.inputs[f.id];
+        if (inputs && (inputs[key] === '' || inputs[key] == null)) inputs[key] = this.solveNow[f.id];
+        clearTimeout((this._solveT || {})[f.id]);
+        this.stopSolve(f);
+        this.solveFor[f.id] = null; this.solveErr[f.id] = false; this.solveWait[f.id] = false;
+      },
+      toggleSolve(f, key) {
+        const was = this.solveFor[f.id];
+        this.endSolve(f);
+        if (was === key) return;
         if (!this.solveTarget[f.id]) {
           const r = this.result(f);
           this.solveTarget[f.id] = r.ok ? String(r.value) : '';
         }
+        const held = (this.inputs[f.id] || {})[key];
+        this.solveNow[f.id] = held == null ? '' : held;
+        this.solveFor[f.id] = key;
         this.applySolve(f);
       },
-      applySolve(f) {
+      async applySolve(f) {
+        const runs = this._solveRun || (this._solveRun = {});
+        const run = (runs[f.id] = (runs[f.id] || 0) + 1);
+        this.solveWait[f.id] = false;
         const key = this.solveFor[f.id];
         if (!key) return;
         const inputs = this.inputs[f.id] || (this.inputs[f.id] = {});
@@ -4023,17 +4479,21 @@
         const target = Number(raw);
         this.solveErr[f.id] = false;
         if (raw === '' || raw == null || isNaN(target)) { inputs[key] = ''; return; }
-        const scope = {};
+        const scope = {}; let now = null;
         for (const v of f.variables) {
-          if (v.key === key) continue;
+          if (v.key === key) { now = inputValue(v, this.solveNow[f.id]); continue; }
           const val = inputValue(v, inputs[v.key]);
           if (val == null) { inputs[key] = ''; return; }
           scope[v.key] = val;
         }
         let x = null;
-        try { x = solveVar(f.expression, scope, key, target); } catch (e) { x = null; }
-        if (x == null || !isFinite(x)) { inputs[key] = ''; this.solveErr[f.id] = true; return; }
-        inputs[key] = String(x);
+        this.solveWait[f.id] = 'busy';
+        try { x = await solveInSlices(f.expression, scope, key, target, now, () => runs[f.id] === run); } catch (e) { x = null; }
+        const box = this.inputs[f.id]; // the list may have been read again meanwhile
+        if (runs[f.id] !== run || !box) return;
+        this.solveWait[f.id] = false;
+        if (x == null || !isFinite(x)) { box[key] = ''; this.solveErr[f.id] = solveVar.late ? 'late' : true; return; }
+        box[key] = String(x);
       },
       async loadCollections() {
         try {
@@ -4076,6 +4536,8 @@
         this.solveFor = keep(this.solveFor);
         this.solveTarget = keep(this.solveTarget);
         this.solveErr = keep(this.solveErr);
+        this.solveNow = keep(this.solveNow);
+        this.solveWait = keep(this.solveWait);
         if (!same || !this.formulas.some((f) => f.id === this.activeId)) {
           this.activeId = this.formulas.length ? this.formulas[0].id : null;
         }
@@ -4102,7 +4564,7 @@
           this.notify(T('Recorded'), 'success');
         } catch (e) { this.notify(T('Could not record the calculation.'), 'error'); }
       },
-      restore(f, h) { const dst = this.inputs[f.id] || (this.inputs[f.id] = {}); for (const k in h.inputs) dst[k] = h.inputs[k]; this.activeId = f.id; },
+      restore(f, h) { this.endSolve(f); const dst = this.inputs[f.id] || (this.inputs[f.id] = {}); for (const k in h.inputs) dst[k] = h.inputs[k]; this.activeId = f.id; },
       async deleteHistory(f, i) {
         const list = this.history[f.id] || []; const entry = list[i]; if (!entry) return;
         try { await api('history/' + entry.id, { method: 'DELETE' }); list.splice(i, 1); } catch (e) { this.notify(T('Could not delete.'), 'error'); }
@@ -4292,13 +4754,13 @@
         const shown = (raw) => (raw ? this.t(raw) : raw);
         this.fForm = f
           ? {
-            id: f.id, name: shown(f.name), expression: f.expression, description: f.description ? shown(f.description) : '',
+            id: f.id, _base: f.updated_at, saveError: '', name: shown(f.name), expression: f.expression, description: f.description ? shown(f.description) : '',
             variables: JSON.parse(JSON.stringify(f.variables || [])).map((v) => Object.assign(v, { label: v.label ? shown(v.label) : v.label, _rawLabel: v.label, _shownLabel: v.label ? shown(v.label) : v.label, type: v.type || (vkind(v) === 'number' ? '' : vkind(v)) })),
             result_unit: f.result_unit, decimals: f.decimals, notes: f.notes ? shown(f.notes) : '', exprError: '',
             _raw: { name: f.name, description: f.description || '', notes: f.notes || '' },
             _shown: { name: shown(f.name), description: f.description ? shown(f.description) : '', notes: f.notes ? shown(f.notes) : '' },
           }
-          : { id: null, name: '', expression: '', description: '', variables: [], result_unit: '', decimals: 2, notes: '', exprError: '' };
+          : { id: null, name: '', expression: '', description: '', variables: [], result_unit: '', decimals: 2, notes: '', exprError: '', saveError: '' };
         this.mdPreview = false;
         this.onExpr(); this.modal = 'formula';
       },
@@ -4323,12 +4785,18 @@
         const R = this.fForm._raw || null; const S = this.fForm._shown || {};
         const back = (field, now) => (R && (now || '') === (S[field] || '') ? R[field] : now);
         const vars = this.fForm.variables.filter((v) => (v.key || '').trim()).map((v) => Object.assign({ key: v.key.trim(), label: (v._shownLabel !== undefined && (v.label || '') === (v._shownLabel || '')) ? (v._rawLabel || '') : (v.label || ''), unit: v.unit || '', default: v.default === '' ? '' : v.default }, v.type ? { type: v.type } : {}));
-        const body = JSON.stringify({ name: back('name', name) || name, expression: this.fForm.expression || '', description: back('description', this.fForm.description || '') || '', variables: vars, result_unit: this.fForm.result_unit || '', decimals: this.fForm.decimals == null ? 2 : this.fForm.decimals, notes: back('notes', this.fForm.notes || '') || '' });
+        // _baseUpdatedAt: the server refuses (409) when the formula has changed since this window was opened
+        const body = JSON.stringify({ ...(this.fForm._base ? { _baseUpdatedAt: this.fForm._base } : {}), name: back('name', name) || name, expression: this.fForm.expression || '', description: back('description', this.fForm.description || '') || '', variables: vars, result_unit: this.fForm.result_unit || '', decimals: this.fForm.decimals == null ? 2 : this.fForm.decimals, notes: back('notes', this.fForm.notes || '') || '' });
         try {
           if (this.fForm.id) await api('formulas/' + this.fForm.id, { method: 'PUT', body });
           else await api('collections/' + this.currentId + '/formulas', { method: 'POST', body });
           this.modal = null; await this.loadFormulas();
-        } catch (e) { this.notify(T('Could not save.'), 'error'); }
+        } catch (e) {
+          if (e.status !== 409) { this.notify(T('Could not save.'), 'error'); return; }
+          // what was typed stays in the window; the list behind it shows the formula as it is now
+          this.fForm.saveError = T('This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.');
+          try { await this.loadFormulas(); } catch (x) { /* the message matters more */ }
+        }
       },
       // ---- per-formula version history ----
       async openVersions(id) {

@@ -32,6 +32,19 @@ class FormulaMapper extends QBMapper {
 		return $this->findEntity($qb);
 	}
 
+	/**
+	 * Take the formula for a save that began from its state of $base: true when it still was in that state.
+	 * One statement, so of two saves at the same moment only the first gets it.
+	 */
+	public function claim(int $id, string $base, string $now): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('updated_at', $qb->createNamedParameter($now))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('updated_at', $qb->createNamedParameter($base)));
+		return $qb->executeStatement() > 0;
+	}
+
 	public function maxSort(int $collectionId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->max('sort'))->from($this->getTableName())

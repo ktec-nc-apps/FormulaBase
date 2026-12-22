@@ -339,7 +339,82 @@ class FormulaCompiler {
 		return mb_strtolower($n['name']) === 'deriv' ? $n['args'][2] : $n['args'][count($n['args']) - 1];
 	}
 
+	/** Whether a formula is slow to evaluate: another sum, product, integral, derivative or equation inside it, or a function that is one. */
+	private function isSlow(array $n): bool {
+		if ($n['type'] === 'call') {
+			if ($this->isBinder($n) || preg_match('/^(bessel|polylog)/i', $n['name'])) {
+				return true;
+			}
+			foreach ($n['args'] as $a) {
+				if ($this->isSlow($a)) {
+					return true;
+				}
+			}
+			return false;
+		}
+		return $n['type'] === 'unary' ? $this->isSlow($n['arg']) : ($n['type'] === 'bin' && ($this->isSlow($n['l']) || $this->isSlow($n['r'])));
+	}
+
+	/**
+	 * Whether an integrand found to be 0 wherever it was looked at can be taken to be 0: a factor of it is, or nothing
+	 * in it fades to 0 the way exp(−x²) does (which is 0 in floating point nearly everywhere, and still has an area).
+	 */
+	private function mayBeZero(array $n, string $k, array $scope): bool {
+		return $this->hasZeroFactor($n, $k, $scope) || self::isSteady($n);
+	}
+
+	private const NO_FADING = ['if', 'piecewise', 'min', 'max', 'abs', 'sign', 'floor', 'ceil', 'trunc', 'round', 'roundto', 'frac', 'mod', 'clamp', 'sqrt', 'and', 'or', 'xor', 'not'];
+
+	private function hasZeroFactor(array $m, string $k, array $scope): bool {
+		if (!$this->mentionsVar($m, $k)) {
+			$v = $this->evaluate($m, $scope);
+			return is_float($v) && $v == 0;
+		}
+		if ($m['type'] === 'unary') {
+			return $this->hasZeroFactor($m['arg'], $k, $scope);
+		}
+		if ($m['type'] !== 'bin') {
+			return false;
+		}
+		return match ($m['op']) {
+			'*' => $this->hasZeroFactor($m['l'], $k, $scope) || $this->hasZeroFactor($m['r'], $k, $scope),
+			'/' => $this->hasZeroFactor($m['l'], $k, $scope),
+			'+', '-' => $this->hasZeroFactor($m['l'], $k, $scope) && $this->hasZeroFactor($m['r'], $k, $scope),
+			default => false,
+		};
+	}
+
+	private static function isSteady(array $m): bool {
+		if ($m['type'] === 'unary') {
+			return self::isSteady($m['arg']);
+		}
+		if ($m['type'] === 'bin') {
+			return self::isSteady($m['l']) && self::isSteady($m['r']) && ($m['op'] !== '^' || $m['r']['type'] === 'num');
+		}
+		if ($m['type'] !== 'call') {
+			return $m['type'] === 'num' || $m['type'] === 'const' || $m['type'] === 'var';
+		}
+		foreach ($m['args'] as $a) {
+			if (!self::isSteady($a)) {
+				return false;
+			}
+		}
+		return in_array(mb_strtolower($m['name']), self::NO_FADING, true);
+	}
+
+	/** How many sums, integrals and the like are being worked out, one inside another. */
+	private int $binderDepth = 0;
+
 	private function evalBinder(array $n, array $scope): mixed {
+		$this->binderDepth++;
+		try {
+			return $this->evalBinderIn($n, $scope);
+		} finally {
+			$this->binderDepth--;
+		}
+	}
+
+	private function evalBinderIn(array $n, array $scope): mixed {
 		$k = $n['args'][0]['name'];
 		$kind = mb_strtolower($n['name']);
 		$body = $this->binderBody($n);
@@ -367,7 +442,7 @@ class FormulaCompiler {
 			if (!is_float($a) || !is_float($b)) {
 				return NAN;
 			}
-			return $a > $b ? -Special::integrate($f, $b, $a) : Special::integrate($f, $a, $b);
+			return Special::integrate($f, $a, $b, $this->binderDepth > 1 || $this->isSlow($body), $this->mayBeZero($body, $k, $scope));
 		}
 		if ($kind === 'deriv') {
 			$x0 = $this->evaluate($n['args'][1], $scope);

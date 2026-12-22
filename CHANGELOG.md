@@ -2,6 +2,20 @@
 
 All notable changes to FormulaBase.
 
+## 0.10.5 — 2026-12-23
+
+Fixes to wrong results. Please update. (誤った結果を直しました。更新してください。)
+
+### Fixed
+- Integrals: rewritten and checked against independently calculated values. Integrals that converge are no longer reported as divergent, and jumps, narrow peaks and singular ends are worked out correctly. When the accuracy cannot be reached, it says so. (積分を作り直し、別に計算した正しい値と照らし合わせました。収束する積分を「収束しない」と表示する誤りを直し、段差、細い山、端で無限大になる関数も正しく計算します。必要な精度が得られないときは、そう表示します。)
+- Solving backwards starts from the value you have and gives the solution nearest to it. When there is none, no result is shown and nothing can be recorded. The page stays usable while a slow formula is being solved. (逆算は、今の値から探して一番近い解を示します。解がないときは結果を表示せず、記録もできません。重い式の逆算中も、画面を操作できます。)
+- Gamma, Bessel I and Bessel J for large arguments and high orders. Very large numbers no longer freeze issquare and isqrt. (ガンマ関数と、次数の高いベッセル関数 I・J の誤りを直しました。非常に大きな数を issquare・isqrt に入れても固まりません。)
+- Templates: Watson total body water (men; 0.10.4 had a wrong coefficient), Black caplet (discounted to the payment date), discounted payback period (∞ when never recovered). The bearing-capacity formula is for the screw weight sounding value Nsw, not the SPT N value, and is renamed; the PV tilt, Harris-Benedict and Robinson notes are corrected. (テンプレート：Watson の体水分量（男性。0.10.4 の係数が誤り）、キャップレット（支払日まで割り引く）、割引回収期間（回収できないときは ∞）。支持力の式は、標準貫入試験の N 値ではなくスクリューウエイト貫入試験の Nsw 用なので、名前を改めました。太陽光パネルの角度、Harris-Benedict、Robinson は説明を直しました。)
+- When somebody else has changed a formula while you were editing it, saving no longer overwrites their change: you are told, and what you typed stays in the window. (編集中に他の人が同じ式を変えていたら、上書きせずに知らせます。入力した内容は画面に残ります。)
+- Changes by the AI that are refused no longer push out older versions. (AI の変更が断られたときに、古い版が消えないようにしました。)
+
+Formulas you have already added are your own copies: add them again from the templates to get the corrections. (すでに追加した式はコピーです。修正を反映するには、テンプレートから追加し直してください。)
+
 ## 0.10.4 — 2026-12-22
 
 Fixes to wrong results. Please update. (誤った結果を直しました。更新してください。)

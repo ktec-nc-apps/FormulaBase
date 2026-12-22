@@ -25266,7 +25266,23 @@
         "Input c should be normalized to [0,1].": "입력값 c는 [0,1]로 정규화해야 합니다.",
         "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "상대 휘도에서 색의 지각적 밝기인 CIE L*을 계산합니다. 상대 휘도의 세제곱근에 116을 곱하고 16을 빼며, 매우 어두운 색에는 직선 구간을 사용합니다. 휘도를 0(검정)에서 100(흰색)까지의 거의 균등한 척도로 나타냅니다.",
         "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "상대 휘도 y는 기준 흰색이 y=1, 즉 L*=100이 되도록 정규화해야 합니다. y가 216/24389(약 0.008856) 이하이면 CIE는 세제곱근 대신 L* = (24389/27)*y를 사용합니다.",
-        "The integral does not converge.": "적분이 수렴하지 않습니다."
+        "The integral does not converge.": "적분이 수렴하지 않습니다.",
+        "Unlike the simple payback period it respects the time value of money. Returns the number of periods still under water; the investment pays back during the next one. If the cash flows never pay the investment back, the result is ∞.": "단순 회수 기간과 달리 화폐의 시간 가치를 반영합니다. 아직 손실 상태인 기간 수를 반환하며, 투자는 그다음 기간 중에 회수됩니다. 현금 흐름으로 투자금을 끝내 회수하지 못하면 결과는 ∞입니다.",
+        "Estimates the daily basal metabolic rate for men from weight, height and age with the Harris-Benedict equation as revised by Roza and Shizgal in 1984. It represents the resting energy needed to sustain vital functions.": "체중, 키, 나이로부터 Roza와 Shizgal이 1984년에 개정한 해리스-베네딕트 방정식을 사용하여 남성의 일일 기초 대사율을 추정합니다. 이는 중요한 기능을 유지하는 데 필요한 휴식 에너지를 나타냅니다.",
+        "Estimates the daily basal metabolic rate for women from weight, height and age with the Harris-Benedict equation as revised by Roza and Shizgal in 1984. It gives the calories burned at rest to maintain basic bodily functions.": "체중, 키, 나이로부터 Roza와 Shizgal이 1984년에 개정한 해리스-베네딕트 방정식을 사용하여 여성의 일일 기초대사량을 추정합니다. 기본적인 신체 기능을 유지하기 위해 휴식 중에 소모되는 칼로리를 제공합니다.",
+        "Weight in kg, height in cm, age in years. The coefficients differ from those of the original 1919 equation. The result tends to run slightly higher than the newer Mifflin-St Jeor equation.": "체중(kg), 키(cm), 나이(세)입니다. 계수는 1919년의 원래 방정식과 다릅니다. 결과는 더 새로운 Mifflin-St Jeor 방정식보다 약간 높게 나오는 경향이 있습니다.",
+        "Weight in kg, height in cm, age in years; the coefficients are specific to females and differ from those of the original 1919 equation. The result typically reads a bit higher than Mifflin-St Jeor.": "체중(kg), 키(cm), 나이(세)이며 계수는 여성용으로 1919년의 원래 방정식과 다릅니다. 결과는 일반적으로 Mifflin-St Jeor보다 약간 높게 나옵니다.",
+        "Most accurate between about 7 and 13 weeks. Some references multiply the crown–rump length by 1.037 before taking the root, which gives about 1 day more (78.7 instead of 77.7 days at 45 mm).": "약 7주에서 13주 사이에 가장 정확합니다. 머리엉덩길이에 1.037을 곱한 뒤 제곱근을 취하는 자료도 있으며, 이 경우 약 1일 길어집니다(45 mm에서 77.7일이 아니라 78.7일).",
+        "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)": "스크루 웨이트 관입시험(Nsw)으로 구하는 허용지지력",
+        "Estimates the long-term allowable bearing capacity of the ground under a footing from a screw weight sounding test (formerly the Swedish weight sounding test), as qa = 30 + 0.6·Nsw. This is one of the formulas in Japan's Ministry of Land, Infrastructure, Transport and Tourism Notification No. 1113 of 2001.": "스크루 웨이트 관입시험(이전의 스웨덴식 사운딩 시험) 결과로부터 기초 아래 지반의 장기 허용지지력을 qa = 30 + 0.6·Nsw로 추정합니다. 일본 국토교통성 2001년 고시 제1113호에 나온 식 가운데 하나입니다.",
+        "Nsw is the average number of half-turns per metre over the 2 m below the footing, counted as 150 where it is higher. It is not the SPT N-value. Where the screw sinks under the weights alone, without being turned, settlement has to be checked separately.": "Nsw는 기초 바닥에서 아래로 2 m까지의 관입 1 m당 평균 반회전수이며, 150을 넘으면 150으로 합니다. 표준관입시험의 N값이 아닙니다. 회전시키지 않아도 추의 무게만으로 가라앉는 층이 있으면 침하를 따로 검토해야 합니다.",
+        "Half-turns per metre of penetration (Nsw)": "관입 1 m당 반회전수(Nsw)",
+        "Optimal Fixed PV Tilt (Chang)": "고정형 PV 최적 경사각(Chang)",
+        "Gives the fixed tilt that maximises annual PV output at a latitude in the northern hemisphere, from the linear fit of Chang (2009) as quoted by Jacobson and Jadhav (2018).": "북반구의 한 위도에서 연간 PV 발전량을 최대화하는 고정 경사각을 구합니다. Jacobson과 Jadhav(2018)가 인용한 Chang(2009)의 선형 근사식입니다.",
+        "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "\"경사각 = 위도\"보다 약간 완만합니다. 구름이 많은 고위도 지역에서는 최적 경사각이 이보다 작습니다.",
+        "The integral could not be calculated accurately enough. It may not converge.": "적분을 충분히 정확하게 계산할 수 없습니다. 수렴하지 않을 수도 있습니다.",
+        "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "편집하는 동안 이 수식이 다른 곳에서 변경되어 변경 내용을 저장하지 않았습니다. 필요한 내용을 복사한 다음 이 창을 닫고 수식을 다시 여세요.",
+        "Calculating…": "계산 중…"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

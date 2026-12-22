@@ -1,0 +1,203 @@
+[
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 50,
+   "h": 175,
+   "w": 75,
+   "sx": 0
+  },
+  "want": 41.699,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 50,
+   "h": 175,
+   "w": 75,
+   "sx": 1
+  },
+  "want": 35.1055,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 20,
+   "h": 180,
+   "w": 80,
+   "sx": 0
+  },
+  "want": 46.7718,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 20,
+   "h": 180,
+   "w": 80,
+   "sx": 1
+  },
+  "want": 36.873,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 80,
+   "h": 165,
+   "w": 60,
+   "sx": 0
+  },
+  "want": 32.7272,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "age": 80,
+   "h": 165,
+   "w": 60,
+   "sx": 1
+  },
+  "want": 30.3375,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 0
+  },
+  "want": 30.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 15
+  },
+  "want": 39.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 100
+  },
+  "want": 90.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 150
+  },
+  "want": 120.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 151
+  },
+  "want": 120.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Allowable Bearing Capacity from Screw Weight Sounding (Nsw)",
+  "values": {
+   "Nsw": 400
+  },
+  "want": 120.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Black Caplet Price",
+  "values": {},
+  "want": 1760.493445187059,
+  "tol": 1e-09
+ },
+ {
+  "name": "Black Caplet Price",
+  "values": {
+   "r": 0.1,
+   "tau_y": 1
+  },
+  "want": 6061.083002866128,
+  "tol": 1e-09
+ },
+ {
+  "name": "Black Caplet Price",
+  "values": {
+   "T": 5,
+   "K": 0.05
+  },
+  "want": 1508.0245303064783,
+  "tol": 1e-09
+ },
+ {
+  "name": "Black Caplet Price",
+  "values": {
+   "sigma": 0.6,
+   "tau_y": 0.5
+  },
+  "want": 5440.857998643943,
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.08,
+   "cf": "-10000, 3000, 4200, 6800"
+  },
+  "want": 3.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.08,
+   "cf": "-10000, 3000, 4200, 3000"
+  },
+  "want": "inf",
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.08,
+   "cf": "-10000, 5000"
+  },
+  "want": "inf",
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.0,
+   "cf": "-10000, 5000, 5000"
+  },
+  "want": 2.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.0,
+   "cf": "-10000, 5000, 4999"
+  },
+  "want": "inf",
+  "tol": 1e-09
+ },
+ {
+  "name": "Discounted Payback Period",
+  "values": {
+   "r": 0.05,
+   "cf": "-1000, 200, 200, 200, 200, 200, 200"
+  },
+  "want": 6.0,
+  "tol": 1e-09
+ }
+]

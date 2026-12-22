@@ -837,13 +837,35 @@ class Special {
 		$h = $x / 2;
 		$g = MathLib::gamma($n + 1);
 		$t = fdiv($h ** $n, $g);
+		// both parts leave the range of floating point for a high order, their quotient need not: use logarithms
+		if (abs($n) > 140) { $t = ($n + 1 < 0 && fmod(floor($n + 1), 2.0) != 0 ? -1 : 1) * exp($n * log($h) - MathLib::lgamma($n + 1)); }
 		$sum = $t;
-		for ($k = 0; $k < 400; $k++) {
+		for ($k = 0; $k < 400 + 2 * $x; $k++) {
+			FormulaCompiler::tick();
 			$t *= $sign * $h * $h / (($k + 1) * ($k + 1 + $n));
 			$sum += $t;
 			if (abs($t) <= 1e-17 * abs($sum) && $k > $x) { break; }
 		}
 		return $sum;
+	}
+
+	/**
+	 * J_n(x) for a whole n > x ≥ 0: the recurrence run downwards from a much higher order, measured against
+	 * J_0 + 2 J_2 + 2 J_4 + … = 1
+	 */
+	private static function besseljDown(float $n, float $x): float {
+		if ($x == 0) { return 0.0; }
+		if ($n > 1e6) { return NAN; }
+		if ($x * $x < $n + 1) { return self::besselSeries($n, $x, -1); } // no digits cancel in it here
+		$up = 0.0; $v = 1.0; $sum = 0.0; $at = 0.0;
+		for ($k = 2 * (int)ceil(($n + 20 + sqrt(200 * $n)) / 2); $k > 0; $k--) {
+			FormulaCompiler::tick();
+			$w = 2 * $k / $x * $v - $up; $up = $v; $v = $w;
+			if (abs($v) > 1e250) { $v *= 1e-250; $up *= 1e-250; $sum *= 1e-250; $at *= 1e-250; }
+			if ($k - 1 == $n) { $at = $v; }
+			if ($k % 2 && $k > 1) { $sum += 2 * $v; }
+		}
+		return $at / ($sum + $v);
 	}
 
 	public static function besselj(float $n, float $x): float {
@@ -853,11 +875,13 @@ class Special {
 			if (!($x > 0) && !($x == 0 && $n > 0) || abs($n) > self::BESSEL_MAX_ORDER) { return NAN; }
 			if ($x == 0) { return 0.0; }
 			if ($x <= 8) { return self::besselSeries($n, $x, -1); }
-			$a = self::integrate(fn ($t) => cos($n * $t - $x * sin($t)), 0.0, M_PI) / M_PI;
-			$tail = sin($n * M_PI) / M_PI * self::integrate(fn ($t) => exp(-$x * sinh($t) - $n * $t), 0.0, asinh(max(1, (800 + abs($n) * 20) / $x)));
+			$a = self::quadSmooth(fn ($t) => cos($n * $t - $x * sin($t)), 0.0, M_PI) / M_PI;
+			$tail = sin($n * M_PI) / M_PI * self::quadSmooth(fn ($t) => exp(-$x * sinh($t) - $n * $t), 0.0, asinh(max(1, (800 + abs($n) * 20) / $x)));
 			return $a - $tail;
 		}
 		if ($n < 0) { return (((int)$n) % 2 ? -1 : 1) * self::besselj(-$n, $x); }
+		// where n > |x| the value falls away far below 1, and the mean below is right to about 1e-16 of 1 only
+		if ($n > abs($x)) { return ($x < 0 && fmod($n, 2.0) != 0 ? -1 : 1) * self::besseljDown($n, abs($x)); }
 		$M = max(64, (int)ceil(2 * abs($x) + 2 * $n + 64));
 		// A limit on the work: besselj(0, 1e12) was 2×10¹² turns of this loop (REVIEW P1).
 		if ($M > 2000000) { return NAN; }
@@ -875,14 +899,17 @@ class Special {
 		if (!self::isInt($n)) {
 			if (!($x > 0) && !($x == 0 && $n > 0) || abs($n) > self::BESSEL_MAX_ORDER) { return NAN; }
 			if ($x == 0) { return 0.0; }
-			if ($x <= 30) { return self::besselSeries($n, $x, 1); }
-			$a = self::integrate(fn ($t) => exp($x * cos($t)) * cos($n * $t), 0.0, M_PI) / M_PI;
-			$tail = sin($n * M_PI) / M_PI * self::integrate(fn ($t) => exp(-$x * cosh($t) - $n * $t), 0.0, acosh(max(1, (800 + abs($n) * 20) / $x)));
+			if ($x <= 30 || ($n > 0 && $n * $n > $x)) { return self::besselSeries($n, $x, 1); }
+			if ($n < 0 && $n * $n > $x) { return self::besselSeries(-$n, $x, 1) + 2 / M_PI * sin(-$n * M_PI) * self::besselk($n, $x); }
+			$a = self::quadSmooth(fn ($t) => exp($x * cos($t)) * cos($n * $t), 0.0, M_PI) / M_PI;
+			$tail = sin($n * M_PI) / M_PI * self::quadSmooth(fn ($t) => exp(-$x * cosh($t) - $n * $t), 0.0, acosh(max(1, (800 + abs($n) * 20) / $x)));
 			return $a - $tail;
 		}
 		$n = abs($n);
 		$M = max(64, (int)ceil(2 * abs($x) + 2 * $n + 64));
 		if ($M > 2000000) { return NAN; }
+		// the sum below is right to about 1e-16 of e^x, and I_n(x) is e^(−n²/2x) times that: far less for a high order
+		if ($n * $n > abs($x)) { return ($x < 0 && fmod($n, 2.0) != 0 ? -1 : 1) * self::besselSeries($n, abs($x), 1); }
 		$s = 0.0;
 		for ($k = 0; $k < $M; $k++) {
 			FormulaCompiler::tick();
@@ -903,7 +930,7 @@ class Special {
 			$t = $k * $h;
 			$v = exp(-$x * cosh($t)) * cosh($n * $t);
 			$s += $v;
-			if ($v < 1e-18 * $s && $x * cosh($t) > 40) { break; }
+			if ($v <= 1e-18 * $s && $x * cosh($t) > 40) { break; }
 		}
 		return $s * $h;
 	}
@@ -912,10 +939,10 @@ class Special {
 		if (is_nan($n) || !($x > 0) || abs($n) > self::BESSEL_MAX_ORDER) { return NAN; }
 		$int = self::isInt($n);
 		if ($int && $n < 0) { return (((int)$n) % 2 ? -1 : 1) * self::bessely(-$n, $x); }
-		$a = self::integrate(fn ($t) => sin($x * sin($t) - $n * $t), 0.0, M_PI) / M_PI;
+		$a = self::quadSmooth(fn ($t) => sin($x * sin($t) - $n * $t), 0.0, M_PI) / M_PI;
 		// cos(νπ) is ±1 for an integer order, anything in between for the others
 		$sgn = $int ? (((int)$n) % 2 ? -1.0 : 1.0) : cos($n * M_PI);
-		$tail = self::integrate(fn ($t) => (exp($n * $t) + $sgn * exp(-$n * $t)) * exp(-$x * sinh($t)), 0.0, asinh(max(1, (800 + abs($n) * 20) / $x))) / M_PI;
+		$tail = self::quadSmooth(fn ($t) => (exp($n * $t) + $sgn * exp(-$n * $t)) * exp(-$x * sinh($t)), 0.0, asinh(max(1, (800 + abs($n) * 20) / $x))) / M_PI;
 		return $a - $tail;
 	}
 
@@ -1053,56 +1080,10 @@ class Special {
 		return [$k * $h, abs(($k - $g) * $h)];
 	}
 
-	/** Set when an integral was found not to converge (mirrors takeDiverged() in formulabase.js). */
-	private static bool $diverged = false;
-
-	public static function takeDiverged(): bool {
-		$d = self::$diverged;
-		self::$diverged = false;
-		return $d;
-	}
-
-	private static function diverge(): float {
-		self::$diverged = true;
-		return NAN;
-	}
-
-	/**
-	 * A non-integrable singularity at $s (approached from one side): |f| grows at least like 1/d, so
-	 * d·|f(s + d)| does not shrink as d does. An integrable one (d^-p, p < 1) shrinks.
-	 * The distances are base·1e-4…1e-8; next to an exact 0 they can go far closer.
-	 */
-	private static function singular(callable $f, float $s, int $side, float $base): bool {
-		$g = [];
-		foreach ($s == 0.0 ? [1e-7, 1e-10, 1e-13] : [1e-4, 1e-6, 1e-8] as $k) {
-			$d = $k * $base;
-			$v = $d * abs($f($s + $side * $d));
-			if (!is_finite($v) || $v <= 0) {
-				return false;
-			}
-			$g[] = $v;
-		}
-		return $g[1] >= 0.999 * $g[0] && $g[2] >= 0.999 * $g[1];
-	}
-
-	public static function integrate(callable $f, float $a, float $b, float $tol = 1e-12): float {
-		if (!is_finite($a) || !is_finite($b)) {
-			if ($a == $b) { return 0.0; }
-			$g = function ($t) use ($f) {
-				$x = $t / (1 - $t * $t);
-				$w = (1 + $t * $t) / ((1 - $t * $t) * (1 - $t * $t));
-				$v = $f($x) * $w;
-				return is_finite($v) ? $v : 0.0;
-			};
-			$lo = is_finite($a) ? ($a == 0 ? 0.0 : (-1 + sqrt(1 + 4 * $a * $a)) / (2 * $a)) : -1.0;
-			$hi = is_finite($b) ? ($b == 0 ? 0.0 : (-1 + sqrt(1 + 4 * $b * $b)) / (2 * $b)) : 1.0;
-			return self::integrate($g, $lo, $hi, $tol);
-		}
+	/** For the Bessel functions above: a smooth, bounded integrand on a finite range. integral() uses integrate(). */
+	private static function quadSmooth(callable $f, float $a, float $b): float {
+		$tol = 1e-12;
 		if ($a == $b) { return 0.0; }
-		$scale = min(1.0, abs($b - $a));
-		if (self::singular($f, $a, $b > $a ? 1 : -1, abs($a) ?: $scale) || self::singular($f, $b, $b > $a ? -1 : 1, abs($b) ?: $scale)) {
-			return self::diverge();
-		}
 		$whole = self::gk($f, $a, $b);
 		if ($whole[1] <= $tol * max(1, abs($whole[0]))) { return $whole[0]; }
 		$stack = [[$a, $b]];
@@ -1113,16 +1094,7 @@ class Special {
 			[$x0, $x1] = array_pop($stack);
 			[$v, $e] = self::gk($f, $x0, $x1);
 			$n++;
-			if ($e <= max($tol * abs($v), 1e-15 * abs($x1 - $x0))) {
-				$total += $v;
-			} elseif (abs($x1 - $x0) < 1e-12 * max(1, abs($x0))) {
-				// could not be resolved at any width: see whether something here is not integrable
-				$s = ($x0 + $x1) / 2;
-				// s is only known to within the interval, so the probes stay well outside it
-				$base = max(1.0, abs($s));
-				if (self::singular($f, $s, 1, $base) || self::singular($f, $s, -1, $base)) {
-					return self::diverge();
-				}
+			if ($e <= max($tol * abs($v), 1e-15 * abs($x1 - $x0)) || abs($x1 - $x0) < 1e-12 * max(1, abs($x0))) {
 				$total += $v;
 			} else {
 				$m = ($x0 + $x1) / 2;
@@ -1130,8 +1102,713 @@ class Special {
 				$stack[] = [$x0, $m];
 			}
 		}
-		// parts of the range never looked at: a partial total is not the integral
-		return $stack ? self::diverge() : $total;
+		return $stack ? NAN : $total;
+	}
+
+	/*
+	 * ---- integral(x, a, b, …) ----
+	 * The range is cut into pieces. Away from its ends a piece is integrated in x; towards an end s, or towards
+	 * infinity, in v with |x − s| = exp(∓v), where a power of the distance becomes an exponential: that covers
+	 * every order of magnitude, so neither an unbounded end nor an unknown scale is missed. What lies past the last
+	 * distance floating point can tell apart is added from the power law the integrand follows there (powerTail),
+	 * or, when it oscillates for ever, from the sum of its half-waves (waveTail).
+	 * The answer is a number only when the error estimate says it is right; otherwise NaN and one of two flags:
+	 * diverged (it has no value) or imprecise (it could not be worked out well enough: it may or may not have one).
+	 * The same algorithm as integrate() in formulabase.js; both engines must give the same answers.
+	 */
+	private static bool $diverged = false;
+	private static bool $imprecise = false;
+
+	public static function takeDiverged(): bool {
+		$d = self::$diverged;
+		self::$diverged = false;
+		return $d;
+	}
+
+	public static function takeImprecise(): bool {
+		$d = self::$imprecise;
+		self::$imprecise = false;
+		return $d;
+	}
+
+	private const INT_GOAL = 1e-10;         // relative error aimed at
+	private const INT_ACCEPT = 2e-9;        // and the largest one shown as an answer
+	private const INT_ROUND = 2e-14;        // the same two, relative to ∫|f| (rounding, when parts cancel)
+	private const INT_ROUND_ACCEPT = 1e-13;
+	private const INT_PANELS = 16000;
+	private const LN16 = 2.772588722239781;
+	private const LN4 = 1.3862943611198906;
+	private const LN2 = 0.6931471805599453;
+	/** @var list<float>|null weights that carry the four outermost nodes on to the edge of a panel (cubic through them) */
+	private static ?array $edge = null;
+
+	/**
+	 * One panel: Gauss–Kronrod on [a, b] in the variable of the map [kind, s, dir]: kind 0 is x itself, kind ∓1 is
+	 * v with x = s + dir·exp(kind·v). k value, e error, q the part of it that is |K − G|, s ∫|f|, top the largest
+	 * |integrand|, high the largest |integrand|·exp(−v), bad how many of the 15 points gave no finite value and hole how
+	 * many of those no value at all (NaN), wave whether the sign changes, from the panel this one is half of.
+	 */
+	private static function panel(callable $f, array $map, float $a, float $b, ?\stdClass $from = null): \stdClass {
+		if (self::$edge === null) {
+			self::$edge = [];
+			for ($i = 0; $i < 4; $i++) {
+				$p = 1.0;
+				for ($j = 0; $j < 4; $j++) { if ($j !== $i) { $p = $p * (1 - self::XGK[$j]) / (self::XGK[$i] - self::XGK[$j]); } }
+				self::$edge[] = $p;
+			}
+		}
+		$c = ($a + $b) / 2;
+		$h = ($b - $a) / 2;
+		[$kind, $s0, $dir] = $map;
+		$bad = $hole = 0;
+		$top = $high = 0.0;
+		$pos = $neg = false;
+		$all = [];
+		$at = static function (float $u, bool $edge = false) use ($f, $kind, $s0, $dir, $h, &$bad, &$hole, &$top, &$high, &$pos, &$neg, &$all): float {
+			FormulaCompiler::tick();
+			$x = $u;
+			$w = 1.0;
+			if ($kind) {
+				$w = exp($kind * $u);
+				$x = $s0 + $dir * $w;
+				if ($s0 != 0) { $w = abs($x - $s0); } // the distance actually taken
+			}
+			$v = $f($x);
+			// one undefined point (0/0) in an otherwise good place: take the value right beside it
+			if (is_nan($v)) { $v = $kind ? $f($s0 + $dir * $w * (1 + 1e-9)) : $f($x + 1e-9 * $h); }
+			$v *= $w;
+			if ($edge) { return $v; }
+			if (!is_finite($v)) {
+				$bad++;
+				if (is_nan($v)) { $hole++; }
+				$v = 0.0;
+			}
+			$all[] = $v;
+			$m = abs($v);
+			$t = $kind > 0 ? fdiv($m, $w) : $m * $w;
+			if ($m > $top) { $top = $m; }
+			if ($t > $high) { $high = $t; }
+			if ($v > 0) { $pos = true; } elseif ($v < 0) { $neg = true; }
+			return $v;
+		};
+		$mid = $at($c);
+		$k = self::WGK[7] * $mid;
+		$g = self::WG[3] * $mid;
+		$s = self::WGK[7] * abs($mid);
+		for ($j = 0; $j < 7; $j++) {
+			$dx = $h * self::XGK[$j];
+			$f1 = $at($c - $dx);
+			$f2 = $at($c + $dx);
+			$k += self::WGK[$j] * ($f1 + $f2);
+			$s += self::WGK[$j] * (abs($f1) + abs($f2));
+			if ($j % 2 === 1) { $g += self::WG[intdiv($j - 1, 2)] * ($f1 + $f2); }
+		}
+		// the error as QUADPACK estimates it: |K − G| belongs to the 7-point rule, the 15-point one is far better once both are close
+		$avg = $k / 2;
+		$vary = self::WGK[7] * abs($mid - $avg);
+		for ($j = 0; $j < 7; $j++) { $vary += self::WGK[$j] * (abs($all[2 * $j + 1] - $avg) + abs($all[2 * $j + 2] - $avg)); }
+		// (true of a smooth integrand, where halving makes |K − G| collapse; where it does not, |K − G| is all there is to go by)
+		$d = abs($k - $g);
+		$rough = $from && $d * $h > 0.01 * $from->d;
+		$e = $vary > 0 && !$rough ? min($d, $vary * (200 * $d / $vary) ** 1.5) : $d;
+		$q = $e * $h;
+		// no node lies in the outer 0.4 % at either side: a jump there shows only in the value at the edge
+		for ($i = 1; $i < 3; $i++) {
+			$near = 0.0;
+			for ($j = 0; $j < 4; $j++) { $near += self::$edge[$j] * $all[2 * $j + $i]; }
+			$miss = abs($at($i === 1 ? $a : $b, true) - $near);
+			if ($miss > 1e-4 * $vary && $miss < INF) { $e += 0.0086 * $miss; }
+		}
+		$p = new \stdClass();
+		$p->map = $map;
+		$p->a = $a;
+		$p->b = $b;
+		$p->k = $k * $h;
+		$p->e = $e * $h;
+		$p->q = $q;
+		$p->d = $d * $h;
+		$p->rough = $rough;
+		$p->s = $s * $h;
+		$p->top = $top;
+		$p->high = $high;
+		$p->bad = $bad;
+		$p->hole = $hole;
+		$p->wave = $pos && $neg;
+		$p->sign = $pos && !$neg ? 1 : ($neg && !$pos ? -1 : 0);
+		$p->depth = $from ? $from->depth + 1 : 0;
+		$p->from = $from;
+		$p->turns = $p->seen = $p->done = false;
+		return $p;
+	}
+
+	/**
+	 * Whether halving n times has reduced the error by no more than a factor $by each: far less than at a jump (0.7),
+	 * or than where the integrand is smooth (0.4: a jump, or a point where it slowly grows without bound).
+	 */
+	private static function slow(\stdClass $p, int $n, float $by = 0.7): bool {
+		$q = $p;
+		for ($i = 0; $i < $n; $i++) {
+			$q = $q->from;
+			if (!$q) { return false; }
+		}
+		return $p->q > $by ** $n * $q->q;
+	}
+
+	/** Panels from v0 outwards towards an end, until what comes is negligible (done) or cannot be evaluated (limit). */
+	private static function march(callable $f, \stdClass $end, float $area, bool $eco): float {
+		$map = $end->map;
+		$v0 = $end->v0;
+		$vMax = $end->vMax;
+		$far = $map[0] > 0;
+		$list = [];
+		$core = $far ? ($eco ? 23 : 46) : $v0;
+		$v = $v0;
+		$quiet = 0;
+		$state = 'limit';
+		$sum = $area;
+		while ($v < $vMax - 1e-9) {
+			$w = $far ? ($v < 11.5 ? ($eco ? 0.5 : 0.1) : ($v < $core ? ($eco ? 1.0 : 0.35) : self::LN16)) : ($v < 46 ? ($eco ? 2.0 : 1.0) : self::LN16);
+			if ($v + 1.5 * $w > $vMax) { $w = $vMax - $v; }
+			$p = self::panel($f, $map, $v, $v + $w);
+			if ($p->bad) {
+				$end->stop = $p->hole ? 'hole' : 'overflow';
+				break;
+			}
+			$list[] = $p;
+			$sum += $p->s;
+			$v += $w;
+			$quiet = $p->s <= 1e-17 * $sum ? $quiet + 1 : 0;
+			// (a feature on a scale not reached yet looks like nothing at all, so a stretch of zeros is followed further)
+			if ($v >= $core && $quiet >= 3 && $sum > 0 && ($sum > $area || $v >= 46)) {
+				$state = 'done';
+				break;
+			}
+		}
+		if ($list && $list[count($list) - 1]->s <= 1e-15 * $sum) {
+			$state = 'done';
+			// from something to nothing at all, 1e40 away or more: that is x² and the like passing 1e308, not the integrand ending
+			$n = count($list);
+			while ($n && $list[$n - 1]->s == 0) { $n--; }
+			if ($n < count($list) && $n && $list[$n - 1]->b > 92 && $list[$n - 1]->s > 1e-15 * $sum) {
+				$list = array_slice($list, 0, $n - 1);
+				$v = $n > 1 ? $list[$n - 2]->b : $v0;
+				$state = 'limit';
+			}
+		}
+		// how far the integrand keeps changing sign while it still matters
+		$span = 0.0;
+		$sign = 0;
+		foreach ($list as $p) {
+			if ($p->wave || ($p->sign && $sign && $p->sign !== $sign)) {
+				$p->turns = true;
+				if ($p->s > 1e-11 * $sum) { $span += $p->b - $p->a; }
+			}
+			if ($p->sign) { $sign = $p->sign; }
+		}
+		$tail = count(array_filter(array_slice($list, -4), static fn ($p) => $p->turns));
+		$end->list = $list;
+		$end->vEnd = $v;
+		$end->state = $state;
+		$end->span = $span;
+		$end->waves = $span >= 12 || ($state === 'limit' && $tail >= 2);
+		return $sum - $area;
+	}
+
+	/** Growing ever faster, or steadily, right up to where floating point ends: no value. */
+	private static function growing(array $list): bool {
+		$l = array_slice($list, -6);
+		if (count($l) < 6 || $l[0]->sign === 0) { return false; }
+		foreach ($l as $p) { if ($p->sign !== $l[0]->sign) { return false; } }
+		$at = static fn ($p) => $p->b - (1 - self::XGK[0]) / 2 * ($p->b - $p->a); // the outermost node, where the largest value is
+		$was = 0.3;
+		for ($i = 1; $i < 6; $i++) {
+			$r = fdiv(log(fdiv($l[$i]->top, $l[$i - 1]->top)), $at($l[$i]) - $at($l[$i - 1]));
+			if (!($r >= 0.98 * $was)) { return false; }
+			$was = $r;
+		}
+		return true;
+	}
+
+	/**
+	 * The part of an end past v: the integrand is g = q^r (c0 + c1 q + c2 q²), q = exp(−v), fitted there; its integral
+	 * to v = ∞ is exact. Tried at several v, keeping the one that agrees best with the next one plus the panel between.
+	 * Returns [v, k, e, s], or 'diverged' / 'imprecise' / 'undefined'.
+	 */
+	private static function powerTail(callable $f, \stdClass $end, float $area): array|string {
+		$map = $end->map;
+		$v0 = $end->v0;
+		$vEnd = $end->vEnd;
+		if (self::growing($end->list)) { return 'diverged'; }
+		// cut short where the integrand could not be evaluated: it has no value there, or is too large a number
+		if ($end->stop) { return $end->stop === 'hole' && $map[0] < 0 ? 'undefined' : 'imprecise'; }
+		$fit = static function (float $v) use ($f, $map): ?array {
+			// at the distances d, 2d, 4d, 8d (inwards), d being one floating point holds exactly
+			$d = exp($map[0] * $v);
+			if ($map[0] < 0) { $d = abs($map[1] + $map[2] * $d - $map[1]); }
+			$v = $map[0] * log($d);
+			$y = [];
+			for ($i = 0; $i < 4; $i++) {
+				$w = $d * 2.0 ** (-$map[0] * $i);
+				$y[$i] = $f($map[1] + $map[2] * $w) * $w;
+			}
+			foreach ($y as $z) { if (!is_finite($z) || $z == 0 || ($z > 0) !== ($y[0] > 0)) { return null; } }
+			$l = [];
+			for ($i = 0; $i < 3; $i++) { $l[$i] = log($y[$i + 1] / $y[$i]) / self::LN2; }
+			$r1 = 2 * $l[0] - $l[1];
+			$r2 = 2 * $l[1] - $l[2];
+			$r = (4 * $r1 - $r2) / 3;
+			$z = [];
+			for ($i = 0; $i < 3; $i++) { $z[$i] = $y[$i] * 2.0 ** (-$i * $r); }
+			$c2 = ($z[2] - 3 * $z[1] + 2 * $z[0]) / 6;
+			$c1 = $z[1] - $z[0] - 3 * $c2;
+			$c0 = $z[0] - $c1 - $c2;
+			return ['v' => $v, 'r' => $r, 'k' => $r > 0 ? $c0 / $r + $c1 / ($r + 1) + $c2 / ($r + 2) : NAN];
+		};
+		$open = $map[0] > 0 || $map[1] == 0; // floating point reaches as far as it can count, not only to the spacing around s
+		$n = min($open ? 24 : 100, (int)floor(($vEnd - $v0) / self::LN4));
+		$fits = [];
+		for ($i = $n; $i >= 0; $i--) {
+			$v = $vEnd - $i * self::LN4;
+			if ($v - 3 * self::LN2 >= $v0 - 1e-9) { $fits[] = $fit($v); }
+		}
+		$good = array_values(array_filter($fits));
+		if (count($good) < 3) { return 'imprecise'; }
+		// the exponent: where two neighbouring fits agree best
+		$best = null;
+		for ($i = 0; $i + 1 < count($fits); $i++) {
+			if ($fits[$i] && $fits[$i + 1]) {
+				$d = abs($fits[$i]['r'] - $fits[$i + 1]['r']);
+				if (!$best || $d < $best['d']) { $best = ['d' => $d, 'r' => $fits[$i]['r']]; }
+			}
+		}
+		if (!$best) { return 'imprecise'; }
+		if ($open) {
+			$last = $good[count($good) - 1];
+			$half = $fit((max($v0, 0) + $last['v']) / 2);
+			if ($half && $last['v'] > 100 && abs($last['r']) > 1e-8 && abs($last['r'] - $half['r']) > 0.1 * abs($last['r'])) {
+				// the exponent itself fades like m/v: the integrand is 1/(d·ln(d)^m), which has a value only for m > 1
+				return $last['r'] < 0.05 && $last['r'] * $last['v'] <= 1.005 ? 'diverged' : 'imprecise';
+			}
+		}
+		if ($best['r'] < -1e-4 && $best['d'] < 0.1 * abs($best['r'])) { return 'diverged'; }
+		if ($best['r'] <= 1e-8) { return $best['d'] < 1e-6 ? 'diverged' : 'imprecise'; }
+		$gap = [];
+		for ($i = 0; $i + 1 < count($fits); $i++) {
+			if (!$fits[$i] || !$fits[$i + 1]) {
+				$gap[] = NAN;
+				continue;
+			}
+			$p = self::panel($f, $map, $fits[$i]['v'], $fits[$i + 1]['v']);
+			$gap[] = $p->bad ? NAN : abs($fits[$i]['k'] - $fits[$i + 1]['k'] - $p->k) + 1e-16 * abs($fits[$i]['k']);
+		}
+		// not before a place the integrand does not pass smoothly, such as a jump right beside the end (rounding of the distance apart)
+		$from = -INF;
+		foreach ($end->list as $p) {
+			if ($p->e > max(1e-11 * $area, 2e-15 * abs($map[1]) / exp($map[0] * ($map[0] > 0 ? $p->a : $p->b)) * $p->s)) { $from = $p->b; }
+		}
+		$out = null;
+		for ($i = 0; $i < count($gap) && !($out && $out['e'] <= 1e-12 * $area); $i++) { // the first good enough: further out there is only more rounding
+			if (!is_finite($gap[$i]) || $fits[$i]['v'] < $from - 1e-9) { continue; }
+			// the steps still to come add up like a geometric series
+			$next = is_finite($gap[$i + 1] ?? NAN) ? $gap[$i + 1] : $gap[$i];
+			$before = $i && is_finite($gap[$i - 1]) ? $gap[$i - 1] : $gap[$i];
+			$rate = $gap[$i] <= 1e-12 * abs($fits[$i]['k']) ? 0.9 : min(0.9999, fdiv($gap[$i], $before));
+			$e = max($gap[$i], $next) / (1 - $rate);
+			if (!$out || $e < $out['e']) { $out = ['v' => $fits[$i]['v'], 'k' => $fits[$i]['k'], 'e' => $e, 's' => 0.0]; }
+		}
+		return $out ?? 'imprecise';
+	}
+
+	/**
+	 * The part of an end where the integrand changes sign for ever: the half-waves between its zeros, summed as an
+	 * alternating series (repeated means). [v, k, e, s] with v where the first zero is, or 'diverged' / 'imprecise'.
+	 */
+	private static function waveTail(callable $f, \stdClass $end): array|string {
+		$map = $end->map;
+		$list = $end->list;
+		$far = $map[0] > 0;
+		// t grows towards the end
+		$F = static function (float $t) use ($f, $map, $far): float {
+			FormulaCompiler::tick();
+			return $far ? $f($map[1] + $map[2] * $t) : $f($map[1] + $map[2] / $t) / ($t * $t);
+		};
+		// the height of the waves (in t) along the way: no value unless it dies away, none trusted if it comes back
+		$block = [];
+		for ($i = 0; $i < count($list); $i += 5) {
+			$m = 0.0;
+			foreach (array_slice($list, $i, 5) as $p) { $m = max($m, $p->high); }
+			$block[] = [$list[$i]->a, $m];
+		}
+		$first = null;
+		foreach ($list as $p) {
+			if ($p->turns) {
+				$first = $p->a;
+				break;
+			}
+		}
+		if ($first === null) { return 'imprecise'; }
+		$heights = [];
+		foreach ($block as $x) { if ($x[0] >= $first) { $heights[] = $x[1]; } }
+		if (count($heights) < 2) { return 'imprecise'; }
+		$zero = static function (float $t, float $dt) use ($F): float {
+			$a = $t;
+			$fa = $F($a);
+			for ($n = 0; $n < 4000; $n++) {
+				$b = $a + $dt;
+				$fb = $F($b);
+				if (!is_finite($fb)) { return NAN; }
+				if ($fa != 0 && $fb != 0 && ($fa > 0) !== ($fb > 0)) {
+					for ($i = 0; $i < 80; $i++) {
+						$m = ($a + $b) / 2;
+						if ($m <= $a || $m >= $b) { break; }
+						$fm = $F($m);
+						if (($fm > 0) === ($fa > 0) && $fm != 0) { $a = $m; } else { $b = $m; }
+					}
+					return ($a + $b) / 2;
+				}
+				$a = $b;
+				$fa = $fb;
+			}
+			return NAN;
+		};
+		$t0 = exp(max($end->v0, $first));
+		$dt = $t0 * 0.02;
+		$z0 = $gap = NAN;
+		$found = false;
+		for ($i = 0; $i < 14 && !$found; $i++) {
+			$z0 = $zero($t0, $dt);
+			if (is_nan($z0)) { return 'imprecise'; }
+			$z1 = $zero($z0 + 0.05 * $dt, $dt);
+			$z2 = $zero($z0 + 0.007 * $dt, $dt / 7);
+			$gap = $z1 - $z0;
+			if ($gap >= 4 * $dt && abs($z1 - $z2) <= 1e-6 * $gap) { $found = true; } else { $dt = min($dt / 5, $gap > 0 ? $gap / 6 : $dt / 5); }
+		}
+		if (!$found) { return 'imprecise'; }
+		$N = 48;
+		$part = $sums = [];
+		$z = $z0;
+		$sum = $area = $err = 0.0;
+		for ($i = 0; $i < $N; $i++) {
+			$nz = $zero($z + 0.05 * $gap, $gap / 6);
+			if (is_nan($nz)) { return 'imprecise'; }
+			$m = ($z + $nz) / 2;
+			$p = self::gk($F, $z, $m);
+			$q = self::gk($F, $m, $nz);
+			$I = $p[0] + $q[0];
+			if (!is_finite($I) || $I == 0 || ($i && ($I > 0) === ($part[$i - 1] > 0))) { return 'imprecise'; }
+			$gap = $nz - $z;
+			$z = $nz;
+			$sum += $I;
+			$area += abs($I);
+			$err += $p[1] + $q[1];
+			$part[] = $I;
+			$sums[] = $sum;
+		}
+		$late = [];
+		foreach ($block as $x) { if ($x[0] >= log($z)) { $late[] = $x[1]; } }
+		$fall = abs($part[$N - 1] / $part[$N / 2 - 1]);
+		$left = $late ? fdiv($late[count($late) - 1], $heights[0]) : 1.0;
+		if ($fall > 0.98 && $left > 0.01) { return $far && $end->vEnd > 100 && $left >= 0.8 ? 'diverged' : 'imprecise'; }
+		if ($late && max($late) > 1.5 * $heights[0]) { return 'imprecise'; }
+		$mean = static function (int $to) use ($sums): float {
+			$r = array_slice($sums, 8, $to - 8);
+			for ($n = count($r) - 1; $n > 0; $n--) { for ($i = 0; $i < $n; $i++) { $r[$i] = ($r[$i + 1] + $r[$i]) / 2; } }
+			return $r[0];
+		};
+		$k = $mean($N);
+		return ['v' => log($z0), 'k' => $k, 'e' => max(abs($k - $mean($N - 3)), abs($k - $mean($N - 8))) + $err, 's' => $area];
+	}
+
+	/** Where |f| is largest in a panel that no amount of halving resolves, if f is unbounded there; null otherwise. */
+	private static function singularPoint(callable $f, \stdClass $p): ?float {
+		$X = static fn (float $u): float => $p->map[0] ? $p->map[1] + $p->map[2] * exp($p->map[0] * $u) : $u;
+		$a = min($X($p->a), $X($p->b));
+		$b = max($X($p->a), $X($p->b));
+		$w0 = $b - $a;
+		$a -= $w0;
+		$b += $w0;
+		$size = static function (float $x) use ($f): float {
+			$v = abs($f($x));
+			return is_nan($v) ? -1.0 : $v;
+		};
+		$s = ($a + $b) / 2;
+		for ($i = 0; $i < 40; $i++) {
+			$h = ($b - $a) / 32;
+			$m = -2.0;
+			for ($j = 0; $j <= 32; $j++) {
+				FormulaCompiler::tick();
+				$x = $a + $j * $h;
+				$v = $size($x);
+				if ($v > $m) {
+					$m = $v;
+					$s = $x;
+				}
+			}
+			if ($m === INF || $h <= 1e-17 * abs($s) || $h == 0) { break; }
+			$a = $s - $h;
+			$b = $s + $h;
+		}
+		$wide = $w0 * 2.0 ** $p->depth;
+		$base = min(abs($s) ?: $wide, $wide); // the scale of the panel this one came from
+		foreach ([1, -1] as $d) {
+			$was = null;
+			$up = true;
+			foreach ([1e-5, 1e-6, 1e-7, 1e-8, 1e-9] as $q) {
+				$v = $size($s + $d * $q * $base);
+				$up = $up && ($was === null ? $v >= 0 : $v > 1.01 * $was);
+				$was = $v;
+			}
+			if ($up) { return $s; }
+		}
+		return null;
+	}
+
+	/**
+	 * The integral over consecutive cuts: ['k' => value, 'area' => ∫|f|], or ['cut' => a point to cut at first],
+	 * or 'diverged' / 'imprecise' / 'undefined' / 'retry'.
+	 */
+	private static function integrateCuts(callable $f, array $cuts, bool $eco, bool $waves): array|string {
+		$list = $ends = [];
+		$area = 0.0;
+		$add = static function (\stdClass $p) use (&$list, &$area): void {
+			$list[] = $p;
+			$area += $p->s;
+		};
+		$end = static function (array $map, float $v0, float $vMax, ?float $edge): \stdClass {
+			$o = new \stdClass();
+			$o->map = $map;
+			$o->v0 = $v0;
+			$o->vMax = $vMax;
+			$o->edge = $edge;
+			$o->stop = null;
+			return $o;
+		};
+		$plain = [0, 0.0, 1];
+		for ($i = 0; $i + 1 < count($cuts); $i++) {
+			$p = $cuts[$i];
+			$q = $cuts[$i + 1];
+			if ($p === -INF || $q === INF) {
+				$s = $p === -INF ? $q : $p;
+				$dir = $p === -INF ? -1 : 1;
+				$D = max(1.0, abs($s));
+				$ends[] = $end([1, $s, $dir], log($D), 700.0, null);
+				if ($dir > 0) { $q = $s + $D; } else { $p = $s - $D; }
+			}
+			$L = $q - $p;
+			$h = $L / 64;
+			if ($eco) {
+				$four = [];
+				$s = $e = 0.0;
+				$bad = false;
+				for ($j = 0; $j < 4; $j++) {
+					$x = self::panel($f, $plain, $p + $j * $L / 4, $j === 3 ? $q : $p + ($j + 1) * $L / 4);
+					$four[] = $x;
+					$s += $x->s;
+					$e += $x->e;
+					$bad = $bad || $x->bad;
+				}
+				if (!$bad && $e <= 1e-13 * $s && $s > 0) {
+					foreach ($four as $x) { $add($x); }
+					continue;
+				}
+			}
+			// the panels must meet exactly, also where floating point is coarse
+			$n = $eco ? 8 : 62;
+			$from = $p + $h;
+			$to = $q - $h;
+			$x0 = $from;
+			for ($j = 1; $j <= $n; $j++) {
+				$x1 = $j === $n ? $to : $from + 62 * $h * $j / $n;
+				$add(self::panel($f, $plain, $x0, $x1));
+				$x0 = $x1;
+			}
+			foreach ([[$p, 1, $from], [$q, -1, $to]] as [$s, $dir, $m]) {
+				$near = abs($s) * 1.4e-14;
+				$d = abs($m - $s); // closer than near, the distance from s is mostly rounding
+				if ($h <= 64 * $near) {
+					$add(self::panel($f, $plain, min($s, $m), max($s, $m)));
+				} else {
+					$ends[] = $end([-1, $s, $dir], -log($d), $s == 0 ? 700.0 : -log($near), $m);
+				}
+			}
+		}
+		foreach ($list as $p) { if ($p->bad === 15) { return 'undefined'; } }
+		$k0 = $e0 = 0.0;
+		foreach ($ends as $o) { $area += self::march($f, $o, $area, $eco); }
+		foreach ($ends as $o) {
+			if ($o->edge !== null) {
+				// nothing special at this end: one panel in x does better than the logarithmic ones, and they agree
+				$p = self::panel($f, $plain, min($o->map[1], $o->edge), max($o->map[1], $o->edge));
+				$k = $e = 0.0;
+				foreach ($o->list as $x) {
+					$k += $x->k;
+					$e += $x->e;
+				}
+				// (on a short range far from 0 the logarithmic ones stop early and their distances are rounded: allow for both)
+				$rest = $o->state === 'limit' && $o->list ? 2 * $o->list[count($o->list) - 1]->top : 0;
+				$coarse = 4e-16 * abs($o->map[1]) / abs($o->edge - $o->map[1]);
+				if (!$p->bad && !$o->stop && $p->e <= 2e-11 * $area && abs($p->k - $k) <= $e + $rest + (1e-12 + $coarse) * $area) {
+					$list[] = $p;
+					continue;
+				}
+			}
+			$wavy = $o->waves || ($waves && $o->span >= 5);
+			if ($o->state === 'done' && !$wavy) {
+				foreach ($o->list as $p) { $list[] = $p; }
+				continue;
+			}
+			$t = $wavy ? self::waveTail($f, $o) : self::powerTail($f, $o, $area);
+			if ($t === 'imprecise') {
+				// no sign changes, yet the mean height grows: whatever the details, the area does too
+				$n = count($o->list);
+				$one = $n > 40 && $o->vEnd > 100 && $o->list[$n - 1]->sign;
+				for ($i = 0; $one && $i < $n; $i++) {
+					$one = $o->list[$i]->sign === $o->list[$n - 1]->sign && ($i <= intdiv($n, 2) || $o->list[$i]->s > $o->list[$i - 1]->s);
+				}
+				if ($one) { return 'diverged'; }
+			}
+			if (is_string($t)) { return $t; }
+			$k0 += $t['k'];
+			$e0 += $t['e'];
+			$area += $t['s'] ?: abs($t['k']);
+			$at = $o->v0;
+			foreach ($o->list as $p) {
+				if ($p->b <= $t['v'] + 1e-9) {
+					$list[] = $p;
+					$at = $p->b;
+				}
+			}
+			if ($t['v'] > $at + 1e-9) { $list[] = self::panel($f, $o->map, $at, $t['v']); }
+		}
+		$inside = static fn (?float $s): bool => $s !== null && $s > $cuts[0] && $s < $cuts[count($cuts) - 1] && !in_array($s, $cuts, true);
+		$count = count($list);
+		$was = INF;
+		$stall = 0;
+		while (true) {
+			$k = $k0;
+			$e = $e0;
+			$bad = false;
+			$area = abs($k0);
+			foreach ($list as $p) {
+				$k += $p->k;
+				$e += $p->e;
+				$area += $p->s;
+				if ($p->bad) { $bad = true; }
+			}
+			$goal = max(self::INT_GOAL * abs($k), self::INT_ROUND * $area);
+			$right = !$bad && $e <= max(self::INT_ACCEPT * abs($k), self::INT_ROUND_ACCEPT * $area);
+			// a spike of both signs within one panel cancels in the sum without being resolved
+			$spike = static fn (\stdClass $p): bool => $p->wave && $p->depth < 60 && $p->s > $goal && $p->top * ($p->b - $p->a) > 5 * $p->s;
+			// good enough and no longer improving: what is left is the rounding in the integrand itself
+			$stall = $e > 0.7 * $was ? $stall + 1 : 0;
+			$was = $e;
+			if ($right && ($e - $e0 <= $goal || $stall >= 3)) {
+				$any = false;
+				foreach ($list as $p) {
+					if ($spike($p)) {
+						$any = true;
+						break;
+					}
+				}
+				if (!$any) { return ['k' => $k, 'area' => $area]; }
+			}
+			// where halving gains nothing: is the integrand unbounded there?
+			$worst = null;
+			foreach ($list as $p) { if (!$p->seen && (!$worst || $p->q > $worst->q) && (self::slow($p, 8) || ($p->depth % 4 === 0 && self::slow($p, 8, 0.4)))) { $worst = $p; } }
+			if ($worst) {
+				$s = self::singularPoint($f, $worst);
+				if ($inside($s)) { return ['cut' => $s]; }
+				$worst->seen = true;
+			}
+			// halve the panels with the largest errors, as many as it takes for the rest to add up to little
+			$errors = array_map(static fn ($p) => $p->e, $list);
+			sort($errors);
+			$share = $rest = 0.0;
+			foreach ($errors as $x) {
+				$rest += $x;
+				if ($rest > $goal / 2) { break; }
+				$share = $x;
+			}
+			$next = [];
+			$split = 0;
+			foreach ($list as $p) {
+				if ($p->done || !($p->bad || $p->e > $share || $spike($p)) || (!$p->bad && $p->e <= 4e-15 * $p->s && !$spike($p))) {
+					$next[] = $p;
+					continue;
+				}
+				if ($p->bad === 15) { return $p->map[0] ? 'imprecise' : 'undefined'; }
+				$m = ($p->a + $p->b) / 2;
+				$last = !($m > $p->a && $m < $p->b);
+				if ($p->depth === 30 || $last) {
+					$s = self::singularPoint($f, $p);
+					if ($inside($s)) { return ['cut' => $s]; }
+					if ($p->bad) { return 'imprecise'; }
+				}
+				if ($p->depth >= 60 || $last) {
+					$p->done = true;
+					$next[] = $p;
+					continue;
+				}
+				$l = self::panel($f, $p->map, $p->a, $m, $p);
+				$r = self::panel($f, $p->map, $m, $p->b, $p);
+				$split++;
+				// Next to a point where the integrand is not smooth the two rules can agree by chance, and a half that is
+				// wrong looks exact. So a half is believed only when halving no longer changed the sum by much; until
+				// then what it did change, or a part of the error before, is the measure.
+				if (!$p->bad && !$l->bad && !$r->bad) {
+					$off = max(0.3 * abs($p->k - $l->k - $r->k), $p->rough ? 0.2 * $p->e : 0.0);
+					if ($l->e + $r->e < 0.2 * $off) {
+						$l->e = max($l->e, $off);
+						$r->e = max($r->e, $off);
+					}
+				}
+				$next[] = $l;
+				$next[] = $r;
+			}
+			$count += 2 * $split;
+			if ($split && $count <= self::INT_PANELS) {
+				$list = $next;
+				continue;
+			}
+			if ($right) { return ['k' => $k, 'area' => $area]; }
+			if ($split && !$waves) { foreach ($ends as $o) { if ($o->span >= 5) { return 'retry'; } } }
+			return 'imprecise';
+		}
+	}
+
+	/**
+	 * $eco: a cheaper look for an integrand that is itself slow (an integral inside an integral).
+	 * $zero: the integrand may well be 0 everywhere. Without it, finding nothing but zeros is not an answer: exp(−(x−1e9)²)
+	 * is 0 in floating point at every point tried.
+	 */
+	public static function integrate(callable $f, float $a, float $b, bool $eco = false, bool $zero = false): float {
+		if (is_nan($a) || is_nan($b)) { return NAN; }
+		if ($a == $b) { return 0.0; }
+		if ($a > $b) { return -self::integrate($f, $b, $a, $eco, $zero); }
+		$cuts = $a < 0 && $b > 0 ? [$a, 0.0, $b] : [$a, $b];
+		$waves = false;
+		for ($i = 0; $i < 12; $i++) {
+			$r = self::integrateCuts($f, $cuts, $eco, $waves);
+			if ($r === 'retry') {
+				$waves = true;
+				continue;
+			}
+			if ($r === 'diverged') {
+				self::$diverged = true;
+				return NAN;
+			}
+			if ($r === 'undefined') { return NAN; }
+			if ($r === 'imprecise') { break; }
+			if (isset($r['cut'])) {
+				$cuts[] = $r['cut'];
+				sort($cuts);
+				continue;
+			}
+			if ($r['area'] == 0 && !$zero) { break; }
+			return abs($r['k']) <= 4e-16 * $r['area'] ? 0.0 : $r['k']; // the parts cancel to the last digit
+		}
+		self::$imprecise = true;
+		return NAN;
 	}
 
 	public static function derivative(callable $f, float $x, float $order = 1.0): float {
