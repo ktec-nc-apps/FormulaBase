@@ -1009,6 +1009,18 @@
       for (let j = 0; j < 7; j++) { const dx = h * XGK[j]; const f1 = f(c - dx), f2 = f(c + dx); k += WGK[j] * (f1 + f2); if (j % 2 === 1) g += WG[(j - 1) / 2] * (f1 + f2); }
       return [k * h, Math.abs((k - g) * h)];
     }
+    // A non-integrable singularity at s (approached from one side): |f| grows at least like 1/d, so
+    // d·|f(s + d)| does not shrink as d does. An integrable one (d^-p, p < 1) shrinks.
+    // The distances are base·1e-4…1e-8; next to an exact 0 they can go far closer.
+    function singular(f, s, side, base) {
+      const d = (s === 0 ? [1e-7, 1e-10, 1e-13] : [1e-4, 1e-6, 1e-8]).map((k) => side * k * base);
+      const g = d.map((x) => Math.abs(x) * Math.abs(f(s + x)));
+      return g.every((v) => Number.isFinite(v) && v > 0) && g[1] >= 0.999 * g[0] && g[2] >= 0.999 * g[1];
+    }
+    // set when an integral was found not to converge, so the screen can say why there is no number
+    let diverged = false;
+    function takeDiverged() { const d = diverged; diverged = false; return d; }
+    const diverge = () => { diverged = true; return NaN; };
     function integrate(f, a, b, tol) {
       if (!Number.isFinite(a) || !Number.isFinite(b)) {
         // map an infinite range onto a finite one: x = t / (1 − t²)
@@ -1019,14 +1031,25 @@
         return integrate(g, lo, hi, tol);
       }
       tol = tol || 1e-12; if (a === b) return 0;
+      const scale = Math.min(1, Math.abs(b - a));
+      if (singular(f, a, b > a ? 1 : -1, Math.abs(a) || scale) || singular(f, b, b > a ? -1 : 1, Math.abs(b) || scale)) return diverge();
       const stack = [[a, b]]; let total = 0, n = 0;
       const whole = gk(f, a, b); if (whole[1] <= tol * Math.max(1, Math.abs(whole[0]))) return whole[0];
       while (stack.length && n < 20000) {
         tick();
         const [x0, x1] = stack.pop(); const [v, e] = gk(f, x0, x1); n++;
-        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0)) || Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) total += v;
-        else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
+        if (e <= Math.max(tol * Math.abs(v), 1e-15 * Math.abs(x1 - x0))) total += v;
+        else if (Math.abs(x1 - x0) < 1e-12 * Math.max(1, Math.abs(x0))) {
+          // could not be resolved at any width: see whether something here is not integrable
+          const s = (x0 + x1) / 2;
+          // s is only known to within the interval, so the probes stay well outside it
+          const base = Math.max(1, Math.abs(s));
+          if (singular(f, s, 1, base) || singular(f, s, -1, base)) return diverge();
+          total += v;
+        } else { const m = (x0 + x1) / 2; stack.push([m, x1], [x0, m]); }
       }
+      // parts of the range never looked at: a partial total is not the integral
+      if (stack.length) return diverge();
       return total;
     }
     // Numerical derivative of order 1–4 by Richardson-extrapolated central differences.
@@ -1044,6 +1067,12 @@
       return T[5][5];
     }
     // Root of f near x0 (secant, then bracket + bisection), or in [a, b] (Brent-style).
+    // Whether x, where a search stopped, is a root: not a pole or a jump the search closed in on.
+    function isRoot(f, x) {
+      const r = Math.abs(f(x));
+      if (r === 0) return true;
+      return [1e-3, 1e-6].some((k) => { const d = k * (Math.abs(x) || 1); return r <= 1e-6 * Math.min(Math.abs(f(x - d)), Math.abs(f(x + d))); });
+    }
     function findRoot(f, a, b) {
       if (b === undefined) {
         const x0 = a; const tries = [x0, x0 * 1.1 + 0.1, x0 - 1, x0 + 1, 0.1, 1, -1, 10];
@@ -1052,7 +1081,7 @@
           if (!Number.isFinite(f1)) continue;
           for (let i = 0; i < 100; i++) {
             const f2 = f(x2); if (!Number.isFinite(f2)) { x2 = (x1 + x2) / 2; continue; }
-            if (f2 === 0 || Math.abs(x2 - x1) < 1e-15 * Math.max(1, Math.abs(x2))) { if (Math.abs(f2) < 1e-9 * Math.max(1, Math.abs(f1))) return x2; break; }
+            if (f2 === 0 || Math.abs(x2 - x1) < 1e-15 * Math.max(1, Math.abs(x2))) { if (isRoot(f, x2)) return x2; break; }
             const d = f2 - f1; if (d === 0) break;
             const x3 = x2 - f2 * (x2 - x1) / d; x1 = x2; f1 = f2; x2 = x3; if (!Number.isFinite(x2)) break;
           }
@@ -1061,12 +1090,15 @@
       }
       let fa = f(a), fb = f(b); if (!Number.isFinite(fa) || !Number.isFinite(fb)) return NaN;
       if (fa === 0) return a; if (fb === 0) return b; if ((fa > 0) === (fb > 0)) return NaN;
+      // a sign change at a pole or a jump is not a root: there the value never gets small
+      const small = 1e-9 * Math.max(Math.abs(fa), Math.abs(fb));
+      const root = (x) => (Math.abs(f(x)) <= small ? x : NaN);
       for (let i = 0; i < 300; i++) {
         let m = b - fb * (b - a) / (fb - fa); if (!(m > Math.min(a, b) && m < Math.max(a, b)) || i % 4 === 3) m = (a + b) / 2;
-        const fm = f(m); if (fm === 0 || Math.abs(b - a) < 1e-15 * Math.max(1, Math.abs(m))) return m;
+        const fm = f(m); if (fm === 0 || Math.abs(b - a) < 1e-15 * Math.max(1, Math.abs(m))) return root(m);
         if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else { b = m; fb = fm; }
       }
-      return (a + b) / 2;
+      return root((a + b) / 2);
     }
 
     return {
@@ -1074,7 +1106,7 @@
       chi2pdf, chi2cdf, chi2inv, tpdf, tcdf, tinv, fpdf, fcdf, finv, binompdf, binomcdf, poisspdf, poisscdf,
       exppdf, expcdf, expinv, lognpdf, logncdf, logninv, weibpdf, weibcdf, weibinv, geompdf, geomcdf, hygepdf, nbinpdf,
       erfinv, expint, ei, si, ci, besselj, bessely, besseli, besselk, ellipk, ellipe, ellipf, ellipeinc, polylog,
-      _integrate: integrate, _derivative: derivative, _findRoot: findRoot,
+      _integrate: integrate, _takeDiverged: takeDiverged, _derivative: derivative, _findRoot: findRoot,
       _tick: tick, _onTick: (fn) => { onTick = fn; },
       gcd, lcm, fact, binom, perm, isprime, nextprime, prevprime, primepi, nthprime, phi, sigma, tau, mu,
       omega, bigomega, radical: rad, lpf, gpf, carmichael, powmod, modinv, crt, fib, lucas, catalan, bell, partitions,
@@ -1603,9 +1635,11 @@
   function extractVars(expr) { try { return collectVars(parseAST(expr), [], {}); } catch (e) { return []; } }
 
   // Numerically solve `expr` for `key` such that evaluating it (with the rest of
-  // `scope` held fixed) equals `target`. Uses the secant method retried from several
-  // seed points, since the expression's derivative isn't known symbolically. Returns
-  // a finite number, or null if no root is found (domain error, no convergence, etc).
+  // `scope` held fixed) equals `target`: the secant method from several seed points,
+  // then bisection wherever a log-spaced scan sees the sign change. Every test is
+  // relative, because answers run from 1e-34 (Planck's constant) to 1e40: an
+  // absolute tolerance accepted 0 for any of the small ones. Returns a finite
+  // number, or null when no value can be shown to be a solution.
   function solveVar(expr, scope, key, target) {
     const ast = parseAST(expr);
     const until = Date.now() + BUDGET_MS * 2;
@@ -1616,26 +1650,71 @@
       try { v = evalAST(ast, Object.assign({}, scope, { [key]: x })); } catch (e) { return NaN; } finally { BUDGET.until = 0; }
       return (typeof v === 'number' && isFinite(v)) ? v - target : NaN;
     };
-    const tol = 1e-13 * Math.max(1, Math.abs(target));
+    const genuine = (x) => {
+      if (!isFinite(x)) return false;
+      const r = f(x);
+      if (!isFinite(r)) return false;
+      if (r === 0) {
+        // exactly equal. Not an answer if it stays equal however far x is moved: the result
+        // does not depend on this variable here, or it has saturated in rounding
+        const far = x === 0 ? [1e3, -1e3, 1e6, -1e6] : [x * 1e3, x * 1e6];
+        return !far.every((y) => f(y) === 0);
+      }
+      const at = Math.abs(r);
+      // whatever else is true, what is shown must give the target
+      if (target !== 0 && at > 1e-6 * Math.abs(target)) return false;
+      return [1e-3, 1e-6].some((k) => {
+        const d = x === 0 ? k : Math.abs(x) * k;
+        const a = f(x - d), c = f(x + d);
+        const low = Math.min(Math.abs(a), Math.abs(c));
+        // x is within rounding of the root: moving it a little changes the result far more than it is off
+        if (at <= 1e-6 * low) return true;
+        // or the result already matches the target closely, and x sits on a crossing or a turning point
+        return target !== 0 && at <= 1e-9 * Math.abs(target) && ((a < 0 && c > 0) || (a > 0 && c < 0) || (at < Math.abs(a) && at < Math.abs(c)));
+      });
+    };
+    const answer = (x) => (Math.abs(x) < 1e-7 && x !== 0 && f(0) === 0 && genuine(0) ? 0 : x);
     for (const x0 of [1, 2, 0.5, 10, 100, -1, -10, -100, 0.1, -0.5, 1000, -1000]) {
       let x1 = x0, x2 = x0 + (Math.abs(x0) > 1e-6 ? x0 * 1e-3 : 1e-3);
       let f1 = f(x1);
       if (!isFinite(f1)) continue;
-      let solved = null;
       for (let i = 0; i < 80; i++) {
         const f2 = f(x2);
         if (!isFinite(f2)) { x2 = (x2 + x1) / 2; continue; }
-        if (Math.abs(f2) < tol) { solved = x2; break; }
+        if (Math.abs(f2) <= 1e-13 * Math.abs(target) && genuine(x2)) return answer(x2);
+        if (f2 === 0 || Math.abs(x2 - x1) <= 1e-15 * Math.abs(x2)) break;
         const denom = f2 - f1;
         if (denom === 0) break;
         const xNext = x2 - f2 * (x2 - x1) / denom;
-        if (!isFinite(xNext) || Math.abs(xNext) > 1e15) break;
+        if (!isFinite(xNext) || Math.abs(xNext) > 1e40) break;
         x1 = x2; f1 = f2; x2 = xNext;
       }
-      if (solved != null) {
-        const verify = f(solved);
-        if (isFinite(verify) && Math.abs(verify) < 1e-6 * Math.max(1, Math.abs(target)) + 1e-6) return solved;
+      if (genuine(x2)) return answer(x2);
+    }
+    // nothing found by iteration: look for sign changes across the orders of magnitude
+    const grid = [0];
+    for (let k = -40; k <= 40; k++) for (const m of [1, 2, 5]) { grid.push(Number(m + 'e' + k), Number('-' + m + 'e' + k)); }
+    grid.sort((p, q) => p - q);
+    const values = grid.map(f);
+    const spans = [];
+    for (let i = 0; i < grid.length; i++) {
+      if (values[i] === 0) spans.push([grid[i], grid[i]]);
+      else if (i && values[i] * values[i - 1] !== 0 && (values[i] > 0 ? values[i - 1] < 0 : values[i] < 0 && values[i - 1] > 0)) spans.push([grid[i - 1], grid[i]]);
+    }
+    // positive answers first, then those nearest 1 in size
+    const rank = (s) => (s[1] <= 0 ? 1000 : 0) + Math.abs(Math.log10(Math.abs(s[1] || s[0]) || 1e-99));
+    spans.sort((p, q) => rank(p) - rank(q));
+    for (const [lo, hi] of spans) {
+      let a = lo, b = hi, fa = f(a);
+      for (let i = 0; i < 200 && a !== b; i++) {
+        const m = (a + b) / 2;
+        if (m === a || m === b) break;
+        const fm = f(m);
+        if (!isFinite(fm)) break;
+        if (fm === 0) { a = b = m; break; }
+        if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m;
       }
+      for (const x of a === b ? [a] : [a, b]) if (genuine(x)) return x;
     }
     return null;
   }
@@ -6072,8 +6151,10 @@ return function render(_ctx, _cache) {
         const scope = this.scopeFor(f);
         if (!scope) return { ok: false, err: false, text: '—' };
         try {
+          ML._takeDiverged();
           const val = evalTop(parseAST(f.expression), scope);
-          if (!valueOk(val)) return { ok: false, err: true, text: (val === Infinity || val === -Infinity) ? '∞' : '—' };
+          const diverged = ML._takeDiverged();
+          if (!valueOk(val)) return { ok: false, err: true, text: diverged ? '⚠ ' + T('The integral does not converge.') : ((val === Infinity || val === -Infinity) ? '∞' : '—') };
           return { ok: true, err: false, text: fmtAny(val, f.decimals, fmtNum), value: val };
         } catch (e) { return { ok: false, err: true, text: '⚠ ' + (e.budget ? T('The calculation is too large to finish.') : (e.message || 'error')) }; }
       },

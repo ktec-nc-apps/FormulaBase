@@ -1053,6 +1053,38 @@ class Special {
 		return [$k * $h, abs(($k - $g) * $h)];
 	}
 
+	/** Set when an integral was found not to converge (mirrors takeDiverged() in formulabase.js). */
+	private static bool $diverged = false;
+
+	public static function takeDiverged(): bool {
+		$d = self::$diverged;
+		self::$diverged = false;
+		return $d;
+	}
+
+	private static function diverge(): float {
+		self::$diverged = true;
+		return NAN;
+	}
+
+	/**
+	 * A non-integrable singularity at $s (approached from one side): |f| grows at least like 1/d, so
+	 * d·|f(s + d)| does not shrink as d does. An integrable one (d^-p, p < 1) shrinks.
+	 * The distances are base·1e-4…1e-8; next to an exact 0 they can go far closer.
+	 */
+	private static function singular(callable $f, float $s, int $side, float $base): bool {
+		$g = [];
+		foreach ($s == 0.0 ? [1e-7, 1e-10, 1e-13] : [1e-4, 1e-6, 1e-8] as $k) {
+			$d = $k * $base;
+			$v = $d * abs($f($s + $side * $d));
+			if (!is_finite($v) || $v <= 0) {
+				return false;
+			}
+			$g[] = $v;
+		}
+		return $g[1] >= 0.999 * $g[0] && $g[2] >= 0.999 * $g[1];
+	}
+
 	public static function integrate(callable $f, float $a, float $b, float $tol = 1e-12): float {
 		if (!is_finite($a) || !is_finite($b)) {
 			if ($a == $b) { return 0.0; }
@@ -1067,6 +1099,10 @@ class Special {
 			return self::integrate($g, $lo, $hi, $tol);
 		}
 		if ($a == $b) { return 0.0; }
+		$scale = min(1.0, abs($b - $a));
+		if (self::singular($f, $a, $b > $a ? 1 : -1, abs($a) ?: $scale) || self::singular($f, $b, $b > $a ? -1 : 1, abs($b) ?: $scale)) {
+			return self::diverge();
+		}
 		$whole = self::gk($f, $a, $b);
 		if ($whole[1] <= $tol * max(1, abs($whole[0]))) { return $whole[0]; }
 		$stack = [[$a, $b]];
@@ -1077,7 +1113,16 @@ class Special {
 			[$x0, $x1] = array_pop($stack);
 			[$v, $e] = self::gk($f, $x0, $x1);
 			$n++;
-			if ($e <= max($tol * abs($v), 1e-15 * abs($x1 - $x0)) || abs($x1 - $x0) < 1e-12 * max(1, abs($x0))) {
+			if ($e <= max($tol * abs($v), 1e-15 * abs($x1 - $x0))) {
+				$total += $v;
+			} elseif (abs($x1 - $x0) < 1e-12 * max(1, abs($x0))) {
+				// could not be resolved at any width: see whether something here is not integrable
+				$s = ($x0 + $x1) / 2;
+				// s is only known to within the interval, so the probes stay well outside it
+				$base = max(1.0, abs($s));
+				if (self::singular($f, $s, 1, $base) || self::singular($f, $s, -1, $base)) {
+					return self::diverge();
+				}
 				$total += $v;
 			} else {
 				$m = ($x0 + $x1) / 2;
@@ -1085,7 +1130,8 @@ class Special {
 				$stack[] = [$x0, $m];
 			}
 		}
-		return $total;
+		// parts of the range never looked at: a partial total is not the integral
+		return $stack ? self::diverge() : $total;
 	}
 
 	public static function derivative(callable $f, float $x, float $order = 1.0): float {
@@ -1107,6 +1153,24 @@ class Special {
 		return $T[5][5];
 	}
 
+	/** Whether $x, where a search stopped, is a root: not a pole or a jump the search closed in on. */
+	private static function isRoot(callable $f, float $x): bool {
+		$r = abs($f($x));
+		if ($r == 0) {
+			return true;
+		}
+		foreach ([1e-3, 1e-6] as $k) {
+			$d = $k * (abs($x) ?: 1.0);
+			$low = $f($x - $d);
+			$high = $f($x + $d);
+			// Math.min() in the JS gives NaN, and so false, when either side cannot be evaluated
+			if (!is_nan($low) && !is_nan($high) && $r <= 1e-6 * min(abs($low), abs($high))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function findRoot(callable $f, float $a, ?float $b = null): float {
 		if ($b === null) {
 			$x0 = $a;
@@ -1119,7 +1183,7 @@ class Special {
 					$f2 = $f($x2);
 					if (!is_finite($f2)) { $x2 = ($x1 + $x2) / 2; continue; }
 					if ($f2 == 0 || abs($x2 - $x1) < 1e-15 * max(1, abs($x2))) {
-						if (abs($f2) < 1e-9 * max(1, abs($f1))) { return $x2; }
+						if (self::isRoot($f, $x2)) { return $x2; }
 						break;
 					}
 					$d = $f2 - $f1;
@@ -1139,13 +1203,16 @@ class Special {
 		if ($fa == 0) { return $a; }
 		if ($fb == 0) { return $b; }
 		if (($fa > 0) === ($fb > 0)) { return NAN; }
+		// a sign change at a pole or a jump is not a root: there the value never gets small
+		$small = 1e-9 * max(abs($fa), abs($fb));
+		$root = static fn (float $x): float => abs($f($x)) <= $small ? $x : NAN;
 		for ($i = 0; $i < 300; $i++) {
 			$m = $b - fdiv($fb * ($b - $a), $fb - $fa);
 			if (!($m > min($a, $b) && $m < max($a, $b)) || $i % 4 === 3) { $m = ($a + $b) / 2; }
 			$fm = $f($m);
-			if ($fm == 0 || abs($b - $a) < 1e-15 * max(1, abs($m))) { return $m; }
+			if ($fm == 0 || abs($b - $a) < 1e-15 * max(1, abs($m))) { return $root($m); }
 			if (($fm > 0) === ($fa > 0)) { $a = $m; $fa = $fm; } else { $b = $m; $fb = $fm; }
 		}
-		return ($a + $b) / 2;
+		return $root(($a + $b) / 2);
 	}
 }

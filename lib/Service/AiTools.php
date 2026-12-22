@@ -110,7 +110,7 @@ class AiTools {
 			'calculate' => [
 				'kind' => 'read',
 				'label' => $l->t('Work out a formula'),
-				'description' => 'Work out a formula: either formula_id (a saved formula) or expression with variables, and values {variable key: value} (numbers, or text for lists "1, 2, 3", matrices "1, 2; 3, 4", complex "3+4i"). A missing value takes the variable\'s default. Returns the result, or the error the expression gives. Use it to check a formula before saving it.',
+				'description' => 'Work out a formula: either formula_id (a saved formula) or expression with variables, and values {variable key: value} (numbers, or text for lists "1, 2, 3", matrices "1, 2; 3, 4", complex "3+4i"). A missing value takes the variable\'s default; a value that cannot be read, or a name the formula does not use, is an error. Returns the result, or the error the expression gives. Use it to check a formula before saving it.',
 				'input' => ['type' => 'object', 'properties' => ['formula_id' => ['type' => 'integer'], 'expression' => ['type' => 'string'],
 					'variables' => ['type' => 'array', 'items' => ['type' => 'object']], 'values' => ['type' => 'object']]],
 				'run' => $wrap('collection', fn ($uid, $a) => $this->calculate($uid, $a)),
@@ -292,25 +292,56 @@ class AiTools {
 				$byKey[trim((string)$v['key'])] = $v;
 			}
 		}
+		// never put a default in place of something the caller said: that answers a different question
+		$used = $this->compiler->collectVars($ast);
 		foreach ($values as $k => $_) {
-			if (!isset($byKey[$k])) {
-				$byKey[(string)$k] = ['key' => (string)$k];
+			if (!in_array((string)$k, $used, true)) {
+				if (!isset($byKey[$k])) {
+					return ['ok' => false, 'error' => 'The formula has no variable "' . $k . '". Its variables are: ' . implode(', ', $used) . '.'];
+				}
+				continue;
 			}
 		}
-		foreach ($byKey as $k => $v) {
+		foreach ($used as $k) {
+			$v = $byKey[$k] ?? ['key' => $k];
 			$raw = $values[$k] ?? null;
-			if (FormulaCompiler::variableKind($v + (is_string($raw) ? ['default' => $raw] : [])) === 'number') {
-				$scope[$k] = is_numeric($raw) ? (float)$raw : (is_numeric($v['default'] ?? null) ? (float)$v['default'] : 0.0);
-			} else {
-				$scope[$k] = $this->compiler->parseValue(is_string($raw) && trim($raw) !== '' ? $raw : (string)($v['default'] ?? ''));
+			$given = $raw !== null && !(is_string($raw) && trim($raw) === '');
+			$source = $given ? $raw : ($v['default'] ?? '');
+			if ((is_string($source) && trim($source) === '') || $source === null) {
+				return ['ok' => false, 'error' => 'No value for "' . $k . '".'];
 			}
+			if (FormulaCompiler::variableKind($v + (is_string($raw) ? ['default' => $raw] : [])) === 'number') {
+				$value = is_numeric($source) ? (float)$source : NAN;
+			} else {
+				$value = is_bool($source) ? NAN : $this->compiler->parseValue($source);
+			}
+			if (!self::readable($value)) {
+				return ['ok' => false, 'error' => 'The value of "' . $k . '" cannot be read: ' . mb_substr((string)json_encode($source, JSON_UNESCAPED_UNICODE), 0, 100)];
+			}
+			$scope[$k] = $value;
 		}
+		Special::takeDiverged();
 		try {
 			$r = $this->compiler->evaluate($ast, $scope);
 		} catch (\Throwable $e) {
 			return ['ok' => false, 'error' => $e->getMessage()];
 		}
+		$diverged = Special::takeDiverged();
+		if (!self::readable($r)) {
+			return ['ok' => false, 'error' => $diverged ? 'The integral does not converge.' : 'The formula has no finite value for these inputs (' . $this->compiler->formatValue($r) . ').'];
+		}
 		return ['ok' => true, 'result' => $this->compiler->formatValue($r)];
+	}
+
+	/** Whether every number in a value (a number, list, matrix or complex) is a finite one. */
+	private static function readable(mixed $v): bool {
+		if (is_array($v)) {
+			return $v !== [] && array_filter($v, static fn ($x) => !self::readable($x)) === [];
+		}
+		if ($v instanceof Cx) {
+			return is_finite($v->re) && is_finite($v->im);
+		}
+		return (is_float($v) || is_int($v)) && is_finite((float)$v);
 	}
 
 	private function lang(string $uid): string {

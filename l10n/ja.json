@@ -25254,7 +25254,19 @@
         "Failed": "失敗",
         "What was actually done": "実際に行った操作",
         "Statistical power": "検出力",
-        "Weight (model parameter)": "重み（モデルのパラメーター）"
+        "Weight (model parameter)": "重み（モデルのパラメーター）",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "頻度係数と把持係数は NIOSH の表で確認してください。NIOSH の規定により、25 cm 未満の距離は 25 cm とみなします。水平距離が 63 cm を超える場合、高さまたは移動距離が 175 cm を超える場合、角度が 135° を超える場合、限界値は 0 になります。",
+        "Acceleration dv/dt (lab frame)": "加速度 dv/dt（実験室系）",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "サハの電離比 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)) を計算します。これは、温度 T、電子数密度 ne の熱平衡状態で、電離エネルギー chi の原子について、中性原子に対するイオンの数の比を表します。",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr はイオンの分配関数を中性原子の分配関数で割った値です（水素では 0.5）。係数 2 は自由電子の 2 つのスピン状態を表します。恒星大気のような局所熱力学平衡で成り立ちます。",
+        "Partition function ratio (ion / neutral)": "分配関数の比（イオン／中性原子）",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "sRGB の色の相対輝度（0 = 黒、1 = 白）を計算します。各チャンネルをリニア値に変換してから、0.2126、0.7152、0.0722 の重みを掛けて合計します。緑の寄与が最も大きくなります。",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "各チャンネルの値 c（255 で割った値）は、sRGB 規格と WCAG に従い、0.04045 以下では c/12.92、それより大きい場合は ((c+0.055)/1.055)^2.4 でリニア値に変換します。",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "sRGB の色の値を sRGB カーブでリニア値に変換します。0.04045 以下では c/12.92、それより大きい場合は ((c+0.055)/1.055) の 2.4 乗です。ガンマ補正された色をリニア化すると、ライティングやフィルタリングを物理的に正しく計算できます。",
+        "Input c should be normalized to [0,1].": "入力値 c は [0,1] に正規化してください。",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "色の知覚的な明度 CIE L* を相対輝度から計算します。相対輝度の立方根の 116 倍から 16 を引きますが、非常に暗い色では直線の式を使います。輝度を 0（黒）から 100（白）までのほぼ均等な尺度に置き換えます。",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "相対輝度 y は、基準の白が y=1（L*=100）となるように正規化してください。y が 216/24389（約 0.008856）以下の場合、CIE は立方根の代わりに L* = (24389/27)*y を使います。",
+        "The integral does not converge.": "積分が収束しません。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

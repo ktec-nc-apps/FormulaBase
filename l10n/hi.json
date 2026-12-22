@@ -25254,7 +25254,19 @@
         "Failed": "विफल",
         "What was actually done": "वास्तव में क्या किया गया",
         "Statistical power": "सांख्यिकीय शक्ति",
-        "Weight (model parameter)": "भार (मॉडल पैरामीटर)"
+        "Weight (model parameter)": "भार (मॉडल पैरामीटर)",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "आवृत्ति और पकड़ के गुणक NIOSH की तालिकाओं से देखें। NIOSH के नियम के अनुसार 25 cm से कम दूरी को 25 cm माना जाता है, और क्षैतिज दूरी 63 cm से, ऊँचाई या उठाने की दूरी 175 cm से, या कोण 135° से अधिक होने पर सीमा 0 होती है।",
+        "Acceleration dv/dt (lab frame)": "त्वरण dv/dt (प्रयोगशाला तंत्र)",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "साहा आयनन अनुपात 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)) की गणना करता है, यानी तापमान T और इलेक्ट्रॉन घनत्व ne पर ऊष्मीय साम्य में, आयनन ऊर्जा chi के लिए आयनित और उदासीन परमाणुओं की संख्या का अनुपात।",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr आयन के विभाजन फलन को उदासीन परमाणु के विभाजन फलन से भाग देने पर मिलता है (हाइड्रोजन के लिए 0.5); गुणक 2 मुक्त इलेक्ट्रॉन की दो स्पिन अवस्थाओं को गिनता है। यह तारकीय वायुमंडल जैसे स्थानीय ऊष्मागतिक साम्य में मान्य है।",
+        "Partition function ratio (ion / neutral)": "विभाजन फलन अनुपात (आयन / उदासीन)",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "sRGB रंग की सापेक्ष द्युति (0 = काला, 1 = सफ़ेद) देता है: हर चैनल को रैखिक मान में बदलकर 0.2126, 0.7152 और 0.0722 से भारित किया जाता है। हरे रंग का योगदान सबसे अधिक होता है।",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "हर चैनल मान c (255 से भाग देकर) को sRGB मानक और WCAG के अनुसार रैखिक किया जाता है: 0.04045 तक c/12.92, और उससे ऊपर ((c+0.055)/1.055)^2.4।",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "sRGB वक्र से sRGB रंग मान को रैखिक समष्टि में बदलता है: 0.04045 तक c/12.92, और उससे ऊपर ((c+0.055)/1.055) की घात 2.4। गामा-कूटित रंगों को रैखिक करने से प्रकाश और फ़िल्टरिंग की भौतिक रूप से सही गणना हो सकती है।",
+        "Input c should be normalized to [0,1].": "इनपुट c को [0,1] में सामान्यीकृत होना चाहिए।",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "सापेक्ष द्युति से रंग की अनुभूत हल्कापन CIE L* की गणना करता है: घनमूल का 116 गुना घटा 16, और बहुत गहरे रंगों के लिए रैखिक खंड। यह द्युति को 0 (काला) से 100 (सफ़ेद) तक के लगभग एकसमान पैमाने पर रखता है।",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "सापेक्ष द्युति y को इस तरह सामान्यीकृत करें कि संदर्भ सफ़ेद पर y=1 यानी L*=100 हो। y के 216/24389 (लगभग 0.008856) तक CIE घनमूल के बजाय L* = (24389/27)*y का उपयोग करता है।",
+        "The integral does not converge.": "समाकलन अभिसरित नहीं होता।"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

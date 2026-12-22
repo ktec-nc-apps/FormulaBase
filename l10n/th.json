@@ -25254,7 +25254,19 @@
         "Failed": "ล้มเหลว",
         "What was actually done": "สิ่งที่ทำจริง",
         "Statistical power": "อำนาจการทดสอบ",
-        "Weight (model parameter)": "น้ำหนัก (พารามิเตอร์ของโมเดล)"
+        "Weight (model parameter)": "น้ำหนัก (พารามิเตอร์ของโมเดล)",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "ดูค่าตัวคูณความถี่และการจับยึดจากตารางของ NIOSH ตามข้อกำหนดของ NIOSH ระยะที่น้อยกว่า 25 cm ให้นับเป็น 25 cm และขีดจำกัดเป็น 0 เมื่อระยะแนวนอนเกิน 63 cm ความสูงหรือระยะยกเกิน 175 cm หรือมุมเกิน 135°",
+        "Acceleration dv/dt (lab frame)": "ความเร่ง dv/dt (กรอบห้องปฏิบัติการ)",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "คำนวณอัตราส่วนการแตกตัวเป็นไอออนของซาฮา 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)) คืออัตราส่วนของจำนวนอะตอมที่เป็นไอออนต่ออะตอมที่เป็นกลางในสมดุลความร้อนที่อุณหภูมิ T และความหนาแน่นอิเล็กตรอน ne สำหรับพลังงานไอออไนเซชัน chi",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr คือฟังก์ชันแบ่งส่วนของไอออนหารด้วยของอะตอมที่เป็นกลาง (ไฮโดรเจนเท่ากับ 0.5) ตัวประกอบ 2 นับสถานะสปินสองสถานะของอิเล็กตรอนอิสระ ใช้ได้ในสมดุลอุณหพลศาสตร์เฉพาะที่ เช่น ในบรรยากาศดาวฤกษ์",
+        "Partition function ratio (ion / neutral)": "อัตราส่วนฟังก์ชันแบ่งส่วน (ไอออน / เป็นกลาง)",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "ให้ค่าความสว่างสัมพัทธ์ (0 = ดำ, 1 = ขาว) ของสี sRGB โดยแปลงแต่ละช่องสีเป็นค่าเชิงเส้นแล้วถ่วงน้ำหนักด้วย 0.2126, 0.7152 และ 0.0722 สีเขียวมีส่วนมากที่สุด",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "ค่าแต่ละช่องสี c (หารด้วย 255) แปลงเป็นเชิงเส้นตามมาตรฐาน sRGB และ WCAG คือ c/12.92 เมื่อไม่เกิน 0.04045 และ ((c+0.055)/1.055)^2.4 เมื่อมากกว่านั้น",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "แปลงค่าสี sRGB เป็นปริภูมิเชิงเส้นด้วยเส้นโค้ง sRGB คือ c/12.92 เมื่อไม่เกิน 0.04045 และ ((c+0.055)/1.055) ยกกำลัง 2.4 เมื่อมากกว่านั้น การแปลงสีที่เข้ารหัสแกมมาให้เป็นเชิงเส้นทำให้คำนวณแสงและการกรองได้ถูกต้องตามหลักฟิสิกส์",
+        "Input c should be normalized to [0,1].": "ค่าป้อนเข้า c ต้องปรับให้อยู่ในช่วง [0,1]",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "คำนวณ CIE L* ซึ่งเป็นความสว่างตามการรับรู้ของสี จากความสว่างสัมพัทธ์ คือ 116 เท่าของรากที่สามลบ 16 และใช้ช่วงเส้นตรงสำหรับสีที่มืดมาก แปลงความสว่างเป็นสเกลที่ค่อนข้างสม่ำเสมอจาก 0 (ดำ) ถึง 100 (ขาว)",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "ความสว่างสัมพัทธ์ y ต้องปรับให้สีขาวอ้างอิงได้ y=1 คือ L*=100 เมื่อ y ไม่เกิน 216/24389 (ประมาณ 0.008856) CIE ใช้ L* = (24389/27)*y แทนรากที่สาม",
+        "The integral does not converge.": "ปริพันธ์ไม่ลู่เข้า"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

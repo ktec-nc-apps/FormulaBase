@@ -1,0 +1,253 @@
+[
+ {
+  "name": "Banister TRIMP (Training Impulse)",
+  "values": {
+   "sx": 0
+  },
+  "want": 77.3005014938636,
+  "tol": 1e-09
+ },
+ {
+  "name": "Banister TRIMP (Training Impulse)",
+  "values": {
+   "sx": 1
+  },
+  "want": 87.19654042450593,
+  "tol": 1e-09
+ },
+ {
+  "name": "Internal Rate of Return of a Cash-Flow List",
+  "values": {},
+  "want": 0.16340560068898935,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {},
+  "want": 10.084921141749996,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "h": 10
+  },
+  "want": 16.135873826799997,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "h": 25
+  },
+  "want": 16.135873826799997,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "h": 63
+  },
+  "want": 6.4031245344444425,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "h": 64
+  },
+  "want": 0.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "v": 175
+  },
+  "want": 7.392088794999999,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "v": 176
+  },
+  "want": 0.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "d": 10
+  },
+  "want": 11.082330924999999,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "d": 175
+  },
+  "want": 9.372485582285712,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "d": 176
+  },
+  "want": 0.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "a": 135
+  },
+  "want": 6.336543372249998,
+  "tol": 1e-09
+ },
+ {
+  "name": "NIOSH Recommended Weight Limit",
+  "values": {
+   "a": 136
+  },
+  "want": 0.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Sommerfeld Fine-Structure Correction",
+  "values": {},
+  "want": -5.6604831127949445e-05,
+  "tol": 0.0001
+ },
+ {
+  "name": "Sommerfeld Fine-Structure Correction",
+  "values": {
+   "n": 3,
+   "jj": 1.5
+  },
+  "want": -6.708581132683917e-06,
+  "tol": 0.0001
+ },
+ {
+  "name": "Bohr Model Orbital Period",
+  "values": {},
+  "want": 1.519829846055685e-16,
+  "tol": 1e-07
+ },
+ {
+  "name": "Saha Ionization Equation",
+  "values": {},
+  "want": 0.44364613744653225,
+  "tol": 1e-09
+ },
+ {
+  "name": "Saha Ionization Equation",
+  "values": {
+   "zr": 1
+  },
+  "want": 0.8872922748930645,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {},
+  "want": 41.879,
+  "tol": 1e-09
+ },
+ {
+  "name": "Total Body Water (Watson)",
+  "values": {
+   "sx": 1
+  },
+  "want": 35.1055,
+  "tol": 1e-09
+ },
+ {
+  "name": "eGFR (MDRD, simplified)",
+  "values": {},
+  "want": 79.09465531827084,
+  "tol": 1e-09
+ },
+ {
+  "name": "RGB Relative Luminance",
+  "values": {},
+  "want": 0.46267912821410706,
+  "tol": 1e-09
+ },
+ {
+  "name": "RGB Relative Luminance",
+  "values": {
+   "r": 255,
+   "g": 255,
+   "b": 255
+  },
+  "want": 1.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "RGB Relative Luminance",
+  "values": {
+   "r": 10,
+   "g": 0,
+   "b": 0
+  },
+  "want": 0.0006452983670248287,
+  "tol": 1e-09
+ },
+ {
+  "name": "sRGB to Linear (Gamma 2.4)",
+  "values": {},
+  "want": 0.21404114048223255,
+  "tol": 1e-09
+ },
+ {
+  "name": "sRGB to Linear (Gamma 2.4)",
+  "values": {
+   "c": 0.02
+  },
+  "want": 0.0015479876160990713,
+  "tol": 1e-09
+ },
+ {
+  "name": "CIE Lightness (L*)",
+  "values": {},
+  "want": 76.06926101415557,
+  "tol": 1e-09
+ },
+ {
+  "name": "CIE Lightness (L*)",
+  "values": {
+   "y": 0.001
+  },
+  "want": 0.903296296296296,
+  "tol": 1e-09
+ },
+ {
+  "name": "CIE Lightness (L*)",
+  "values": {
+   "y": 0
+  },
+  "want": 0.0,
+  "tol": 1e-09
+ },
+ {
+  "name": "Relativistic Rocket Velocity",
+  "values": {},
+  "want": 232106305.29543856,
+  "tol": 1e-09
+ },
+ {
+  "name": "Relativistic Rocket Distance",
+  "values": {},
+  "want": 5313437276960172.0,
+  "tol": 1e-07
+ },
+ {
+  "name": "Relativistic Larmor Power",
+  "values": {},
+  "want": 5.706758537859601e-08,
+  "tol": 1e-09
+ }
+]

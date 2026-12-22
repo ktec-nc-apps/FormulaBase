@@ -25254,7 +25254,19 @@
         "Failed": "실패",
         "What was actually done": "실제로 수행한 작업",
         "Statistical power": "검정력",
-        "Weight (model parameter)": "가중치(모델 파라미터)"
+        "Weight (model parameter)": "가중치(모델 파라미터)",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "빈도 계수와 손잡이 계수는 NIOSH 표에서 확인하세요. NIOSH 규정에 따라 25 cm 미만의 거리는 25 cm로 보며, 수평 거리가 63 cm를 넘거나 높이 또는 이동 거리가 175 cm를 넘거나 각도가 135°를 넘으면 한계값은 0입니다.",
+        "Acceleration dv/dt (lab frame)": "가속도 dv/dt (실험실 좌표계)",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "사하 이온화 비 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T))를 계산합니다. 온도 T, 전자 수밀도 ne의 열평형 상태에서 이온화 에너지가 chi인 원자의 이온화 원자 수와 중성 원자 수의 비입니다.",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr은 이온의 분배 함수를 중성 원자의 분배 함수로 나눈 값입니다(수소는 0.5). 계수 2는 자유 전자의 두 스핀 상태를 나타냅니다. 항성 대기처럼 국소 열역학 평형에서 성립합니다.",
+        "Partition function ratio (ion / neutral)": "분배 함수 비 (이온 / 중성 원자)",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "sRGB 색의 상대 휘도(0 = 검정, 1 = 흰색)를 계산합니다. 각 채널을 선형 값으로 변환한 뒤 0.2126, 0.7152, 0.0722의 가중치를 적용합니다. 녹색의 기여가 가장 큽니다.",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "각 채널 값 c(255로 나눈 값)는 sRGB 표준과 WCAG에 따라 0.04045 이하에서는 c/12.92, 그보다 크면 ((c+0.055)/1.055)^2.4로 선형화합니다.",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "sRGB 곡선을 사용해 sRGB 색 값을 선형 공간으로 변환합니다. 0.04045 이하에서는 c/12.92, 그보다 크면 ((c+0.055)/1.055)의 2.4제곱입니다. 감마 인코딩된 색을 선형화하면 조명과 필터링을 물리적으로 올바르게 계산할 수 있습니다.",
+        "Input c should be normalized to [0,1].": "입력값 c는 [0,1]로 정규화해야 합니다.",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "상대 휘도에서 색의 지각적 밝기인 CIE L*을 계산합니다. 상대 휘도의 세제곱근에 116을 곱하고 16을 빼며, 매우 어두운 색에는 직선 구간을 사용합니다. 휘도를 0(검정)에서 100(흰색)까지의 거의 균등한 척도로 나타냅니다.",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "상대 휘도 y는 기준 흰색이 y=1, 즉 L*=100이 되도록 정규화해야 합니다. y가 216/24389(약 0.008856) 이하이면 CIE는 세제곱근 대신 L* = (24389/27)*y를 사용합니다.",
+        "The integral does not converge.": "적분이 수렴하지 않습니다."
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

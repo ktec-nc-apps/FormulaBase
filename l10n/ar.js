@@ -25255,6 +25255,18 @@ OC.L10N.register(
     "Failed": "فشل",
     "What was actually done": "ما تم تنفيذه فعلًا",
     "Statistical power": "القوة الإحصائية",
-    "Weight (model parameter)": "الوزن (معامل النموذج)"
+    "Weight (model parameter)": "الوزن (معامل النموذج)",
+    "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "ابحث عن معاملي التكرار والإمساك في جداول NIOSH. وفق NIOSH تُحسب المسافات الأقل من 25 cm على أنها 25 cm، ويكون الحد 0 إذا تجاوزت المسافة الأفقية 63 cm، أو تجاوز الارتفاع أو مسافة الرفع 175 cm، أو تجاوزت الزاوية 135°.",
+    "Acceleration dv/dt (lab frame)": "التسارع dv/dt (إطار المختبر)",
+    "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "يحسب نسبة التأين لساها 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T))، أي نسبة عدد الذرات المتأينة إلى الذرات المتعادلة في حالة التوازن الحراري عند درجة الحرارة T وكثافة الإلكترونات ne، لطاقة التأين chi.",
+    "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr هي دالة التجزئة للأيون مقسومة على دالة التجزئة للذرة المتعادلة (0.5 للهيدروجين)؛ ويحسب المعامل 2 حالتي اللف المغزلي للإلكترون الحر. تصح في حالة التوازن الثرموديناميكي الموضعي، كما في أغلفة النجوم.",
+    "Partition function ratio (ion / neutral)": "نسبة دالتي التجزئة (أيون / متعادل)",
+    "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "يعطي النصوع النسبي (0 = أسود، 1 = أبيض) للون sRGB: تُحوَّل كل قناة إلى قيمة خطية ثم تُوزن بالمعاملات 0.2126 و0.7152 و0.0722. اللون الأخضر هو الأكثر إسهامًا.",
+    "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "تُحوَّل قيمة كل قناة c (بعد قسمتها على 255) إلى قيمة خطية وفق معيار sRGB وإرشادات WCAG: ‏c/12.92 حتى 0.04045، و‎((c+0.055)/1.055)^2.4 فوق ذلك.",
+    "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "يحوّل قيمة لون sRGB إلى الفضاء الخطي باستخدام منحنى sRGB: ‏c/12.92 حتى 0.04045، و‎((c+0.055)/1.055) مرفوعة للأس 2.4 فوق ذلك. تتيح هذه الخطوة حساب الإضاءة والترشيح بشكل صحيح فيزيائيًا.",
+    "Input c should be normalized to [0,1].": "يجب تطبيع قيمة الإدخال c إلى المجال [0,1].",
+    "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "يحسب CIE L*، أي الإضاءة المُدرَكة للون، من نصوعه النسبي: 116 مضروبًا في الجذر التكعيبي ناقص 16، أو جزءًا خطيًا للألوان الداكنة جدًا. ويحوّل النصوع إلى مقياس شبه منتظم من 0 (أسود) إلى 100 (أبيض).",
+    "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "يجب تطبيع النصوع النسبي y بحيث يعطي الأبيض المرجعي y=1 أي L*=100. وحتى y = 216/24389 (نحو 0.008856) تستخدم CIE العلاقة L* = (24389/27)*y بدلًا من الجذر التكعيبي.",
+    "The integral does not converge.": "التكامل غير متقارب."
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);");

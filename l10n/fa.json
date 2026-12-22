@@ -25254,7 +25254,19 @@
         "Failed": "ناموفق",
         "What was actually done": "آنچه واقعاً انجام شد",
         "Statistical power": "توان آماری",
-        "Weight (model parameter)": "وزن (پارامتر مدل)"
+        "Weight (model parameter)": "وزن (پارامتر مدل)",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "ضریب‌های تواتر و گرفتن را از جدول‌های NIOSH بیابید. طبق NIOSH فاصله‌های کمتر از 25 cm برابر 25 cm در نظر گرفته می‌شوند و اگر فاصلهٔ افقی از 63 cm، ارتفاع یا مسافت بلند کردن از 175 cm یا زاویه از 135° بیشتر باشد، حد مجاز 0 است.",
+        "Acceleration dv/dt (lab frame)": "شتاب dv/dt (چارچوب آزمایشگاه)",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "نسبت یونش ساها 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)) را محاسبه می‌کند، یعنی نسبت تعداد اتم‌های یونیده به اتم‌های خنثی در تعادل گرمایی در دمای T و چگالی الکترون ne، برای انرژی یونش chi.",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr تابع پارش یون تقسیم بر تابع پارش اتم خنثی است (برای هیدروژن 0.5)؛ ضریب 2 دو حالت اسپین الکترون آزاد را می‌شمارد. در تعادل ترمودینامیکی موضعی، مانند جو ستارگان، معتبر است.",
+        "Partition function ratio (ion / neutral)": "نسبت توابع پارش (یون / خنثی)",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "درخشندگی نسبی (0 = سیاه، 1 = سفید) یک رنگ sRGB را می‌دهد: هر کانال به مقدار خطی تبدیل و سپس با ضرایب 0.2126، 0.7152 و 0.0722 وزن‌دهی می‌شود. سبز بیشترین سهم را دارد.",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "مقدار هر کانال c (تقسیم بر 255) طبق استاندارد sRGB و WCAG خطی می‌شود: تا 0.04045 برابر c/12.92 و بالاتر از آن ((c+0.055)/1.055)^2.4.",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "مقدار رنگ sRGB را با منحنی sRGB به فضای خطی تبدیل می‌کند: تا 0.04045 برابر c/12.92 و بالاتر از آن ((c+0.055)/1.055) به توان 2.4. خطی کردن رنگ‌های رمزشده با گاما امکان محاسبهٔ فیزیکی درست نورپردازی و پالایش را فراهم می‌کند.",
+        "Input c should be normalized to [0,1].": "مقدار ورودی c باید به بازهٔ [0,1] بهنجار شود.",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "CIE L*، روشنایی ادراکی رنگ، را از درخشندگی نسبی محاسبه می‌کند: 116 برابر ریشهٔ سوم منهای 16، و برای رنگ‌های بسیار تیره بخشی خطی. درخشندگی را به مقیاسی تقریباً یکنواخت از 0 (سیاه) تا 100 (سفید) می‌برد.",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "درخشندگی نسبی y باید چنان بهنجار شود که سفید مرجع y=1 و در نتیجه L*=100 بدهد. برای y تا 216/24389 (حدود 0.008856)، CIE به‌جای ریشهٔ سوم از L* = (24389/27)*y استفاده می‌کند.",
+        "The integral does not converge.": "انتگرال همگرا نیست."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

@@ -25254,7 +25254,19 @@
         "Failed": "失败",
         "What was actually done": "实际执行的操作",
         "Statistical power": "统计功效",
-        "Weight (model parameter)": "权重（模型参数）"
+        "Weight (model parameter)": "权重（模型参数）",
+        "Look up the frequency and coupling multipliers in the NIOSH tables. As NIOSH sets it, distances under 25 cm count as 25 cm, and the limit is 0 if the horizontal distance exceeds 63 cm, the height or travel distance exceeds 175 cm, or the angle exceeds 135°.": "频率系数和耦合系数请查 NIOSH 表。按 NIOSH 的规定，小于 25 cm 的距离按 25 cm 计；水平距离超过 63 cm、高度或移动距离超过 175 cm、或角度超过 135° 时，限值为 0。",
+        "Acceleration dv/dt (lab frame)": "加速度 dv/dt（实验室系）",
+        "Evaluates the Saha ionization ratio, 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T)), the ratio of ionized to neutral atom populations in thermal equilibrium at temperature T and electron density ne, for ionization energy chi.": "计算萨哈电离比 2*zr/ne*(2*pi*me*kB*T/h^2)^1.5*exp(-chi/(kB*T))，即在温度 T、电子数密度 ne 的热平衡状态下，电离能为 chi 的原子中电离原子与中性原子的数量比。",
+        "zr is the partition function of the ion divided by that of the neutral atom (0.5 for hydrogen); the factor 2 counts the two spin states of the free electron. Valid in local thermodynamic equilibrium, as in stellar atmospheres.": "zr 为离子配分函数除以中性原子配分函数（氢为 0.5）；系数 2 表示自由电子的两个自旋态。适用于局部热力学平衡，例如恒星大气。",
+        "Partition function ratio (ion / neutral)": "配分函数比（离子／中性原子）",
+        "Gives the relative luminance (0 = black, 1 = white) of an sRGB color: each channel is converted to linear light and then weighted with 0.2126, 0.7152 and 0.0722. Green contributes most.": "计算 sRGB 颜色的相对亮度（0 = 黑，1 = 白）：各通道先转换为线性值，再按 0.2126、0.7152、0.0722 加权。绿色的贡献最大。",
+        "Each channel value c (divided by 255) is linearized as c/12.92 up to 0.04045, and as ((c+0.055)/1.055)^2.4 above it, as in the sRGB standard and WCAG.": "各通道值 c（除以 255）按 sRGB 标准和 WCAG 线性化：c 不超过 0.04045 时为 c/12.92，否则为 ((c+0.055)/1.055)^2.4。",
+        "Converts an sRGB color value to linear space with the sRGB curve: c/12.92 up to 0.04045, and ((c+0.055)/1.055) raised to 2.4 above it. This linearizes gamma-encoded colors so lighting and filtering can be computed physically correctly.": "按 sRGB 曲线将 sRGB 颜色值转换到线性空间：c 不超过 0.04045 时为 c/12.92，否则为 ((c+0.055)/1.055) 的 2.4 次方。将伽马编码的颜色线性化后，才能按物理方式正确计算光照和滤波。",
+        "Input c should be normalized to [0,1].": "输入值 c 应归一化到 [0,1]。",
+        "Computes CIE L*, the perceptual lightness of a color, from its relative luminance: 116 times the cube root minus 16, or a linear segment for very dark colors. It maps luminance onto a roughly uniform scale from 0 (black) to 100 (white).": "根据相对亮度计算颜色的感知明度 CIE L*：相对亮度立方根的 116 倍减 16，很暗的颜色则用线性段。它把亮度映射到从 0（黑）到 100（白）的近似均匀标度上。",
+        "Relative luminance y should be normalized so that the reference white gives y=1 and thus L*=100. Up to y = 216/24389 (about 0.008856), CIE uses L* = (24389/27)*y instead of the cube root.": "相对亮度 y 应归一化，使参考白的 y=1，即 L*=100。当 y 不超过 216/24389（约 0.008856）时，CIE 使用 L* = (24389/27)*y 代替立方根。",
+        "The integral does not converge.": "积分不收敛。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

@@ -2,6 +2,18 @@
 
 All notable changes to FormulaBase.
 
+## 0.10.4 — 2026-12-22
+
+Fixes to wrong results. Please update. (誤った結果を直しました。更新してください。)
+
+### Fixed
+- Solving backwards no longer shows a wrong value for very small quantities; when there is no solution it says so. (逆算で、非常に小さい量に誤った値を表示しないようにしました。解がないときは、そう表示します。)
+- Divergent integrals and poles are no longer reported as answers. (収束しない積分や極を、答えとして表示しないようにしました。)
+- The AI calculation tool reports unreadable input instead of using the example value. (AI の計算は、読めない入力を例の値に置き換えず、エラーにします。)
+- Corrected templates: Banister TRIMP (women), IRR unit, NIOSH lifting limits, relativistic labels, Sommerfeld sign, Saha, Watson, MDRD (175), relative luminance (now 0–1), sRGB, L*, Bohr period. (式の修正：TRIMP、IRR の単位、NIOSH の適用範囲、相対論の入力欄の名前、ゾンマーフェルトの符号、サハ、Watson、MDRD、相対輝度（0〜1 に変更）、sRGB、L*、ボーア周期。)
+
+Formulas you have already added are your own copies: add them again from the templates to get the corrections. (すでに追加した式はコピーです。修正を反映するには、テンプレートから追加し直してください。)
+
 ## 0.10.3 — 2026-11-08
 
 The AI assistant can now work in FormulaBase itself.
