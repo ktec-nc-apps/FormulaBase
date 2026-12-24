@@ -107,6 +107,14 @@
 {"group": "digits", "name": "Number of Digits in Base b", "values": {"n": 68719476735, "b": 16}, "want": 9.0, "tol": 1e-09},
 {"group": "digits", "name": "Number of Digits in Base b", "values": {"n": 68719476736, "b": 16}, "want": 10.0, "tol": 1e-09},
 {"group": "digits", "name": "Number of Digits in Base b", "values": {"n": 68719476737, "b": 16}, "want": 10.0, "tol": 1e-09},
-{"group": "digits", "name": "Number of Digits in Base b", "values": {"n": 999999999999, "b": 10}, "want": 12.0, "tol": 1e-09}
+{"group": "digits", "name": "Number of Digits in Base b", "values": {"n": 999999999999, "b": 10}, "want": 12.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 2, "b": 10, "d": 4}, "want": 1024.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 3, "b": 10, "d": 5}, "want": 59049.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 3, "b": 10, "d": 8}, "want": 59049000.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 2, "b": 1000, "d": 3}, "want": 107.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 7, "b": 77, "d": 9}, "want": 118181386.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 5, "b": 20, "d": 10}, "want": 9536743164.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 12, "b": 13, "d": 6}, "want": 106993.0, "tol": 1e-09},
+{"group": "leading", "name": "Leading Digits of a^b", "values": {"a": 10, "b": 3, "d": 2}, "want": 10.0, "tol": 1e-09}
 ],
 "rules": []}
