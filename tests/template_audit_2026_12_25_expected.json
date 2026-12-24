@@ -323,6 +323,14 @@
 {"group": "slits", "name": "Airy Pattern Intensity (Circular Aperture)", "values": {"dd": 0.0002, "th": 0.0, "i0": 1}, "want": 1.0, "tol": 1e-07},
 {"group": "slits", "name": "Single-Slit Diffraction Intensity", "values": {"a": 2e-05, "th": 1, "i0": 1}, "want": 0.3246047254185691, "tol": 1e-08},
 {"group": "slits", "name": "Double-Slit Intensity with Diffraction Envelope", "values": {"a": 2e-05, "d": 0.0001, "th": 1, "i0": 1}, "want": 0.16953448527169707, "tol": 1e-08},
-{"group": "slits", "name": "Multi-Slit Grating Intensity", "values": {"nn": 10, "d": 2e-06, "th": 1, "i0": 1}, "want": 0.327871414168409, "tol": 1e-08}
+{"group": "slits", "name": "Multi-Slit Grating Intensity", "values": {"nn": 10, "d": 2e-06, "th": 1, "i0": 1}, "want": 0.327871414168409, "tol": 1e-08},
+{"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": 0}, "want": 0.0, "tol": 1e-09},
+{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": 0}, "want": 1.0, "tol": 1e-09},
+{"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": 1}, "want": 0.0, "tol": 1e-09},
+{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": 1}, "want": 1.0, "tol": 1e-09},
+{"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": "0.1"}, "want": 0.4689955935892812, "tol": 1e-09},
+{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": "0.1"}, "want": 0.5310044064107188, "tol": 1e-09},
+{"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": "0.5"}, "want": 1.0, "tol": 1e-09},
+{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": "0.5"}, "want": 0.0, "tol": 1e-09}
 ],
 "rules": []}
