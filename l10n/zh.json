@@ -25339,7 +25339,14 @@
         "Computes how many IPv6 subnets a site can carve out, equal to 2 raised to the difference between the subnet prefix and the allocation prefix. Each extra bit of prefix length doubles the number of available subnets.": "以 2 的（子网前缀与分配前缀之差）次方，计算一个站点可划分出的 IPv6 子网数量。前缀长度每增加一位，可用子网数就翻一倍。",
         "The subnet prefix must be numerically larger than the allocation prefix for a positive count. With a /48 allocation and /64 subnets this yields 65536 subnets.": "子网前缀在数值上必须大于分配前缀，结果才为正数。以 /48 分配和 /64 子网为例，可得到 65536 个子网。",
         "Gives the minimum sampling rate for a signal as twice its maximum frequency, the Nyquist rate. Sampling above this rate lets the original signal be reconstructed without aliasing.": "给出信号的最小采样率，即其最高频率的两倍，也称奈奎斯特采样率。以高于该值的速率采样，可在不发生混叠的情况下重建原始信号。",
-        "Requires Hxy to be at least Hy, since a conditional entropy cannot be negative. Both entropies must use the same log base; here they are in bits (log base 2).": "要求 Hxy 不小于 Hy，因为条件熵不可能为负。两个熵值必须采用相同的对数底；此处以比特（以 2 为底）计。"
+        "Requires Hxy to be at least Hy, since a conditional entropy cannot be negative. Both entropies must use the same log base; here they are in bits (log base 2).": "要求 Hxy 不小于 Hy，因为条件熵不可能为负。两个熵值必须采用相同的对数底；此处以比特（以 2 为底）计。",
+        "Current angle to track": "海流与航迹夹角",
+        "Computes the drift (set) angle in degrees that a boat must offset for, given a cross current of speed vc meeting the intended track at a given angle while the boat moves at speed vb. It comes from the sine rule of the velocity triangle.": "在船以速度 vb 航行、横流以速度 vc 与预定航迹成一定角度相遇的情况下，计算船只必须修正的偏流角（度）。该公式来自速度三角形的正弦定理。",
+        "Gives the ideal steering angle of the inner front wheel for a vehicle turning at radius R, as the arctangent of wheelbase L divided by (R − track/2). The result is the wheel angle in radians for geometrically correct low-speed cornering.": "给出车辆在半径 R 处转弯时内侧前轮的理想转向角，即轴距 L 除以 (R − 轮距/2) 的反正切值。结果为几何正确的低速转弯所需的车轮转角（弧度）。",
+        "Distances and R share the same unit (km); bearings are in degrees. d13/R is a central angle in radians, so R must match the units of d13.": "距离与 R 使用相同单位（千米）；方位角以度为单位。d13/R 是以弧度表示的圆心角，因此 R 的单位必须与 d13 一致。",
+        "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "这是克服阻力所需的功率，并非发动机输出轴功率，未计入推进效率损失。D 应以牛顿计，V 以 m/s 计，结果单位为瓦特。",
+        "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "以（推力超出阻力的部分乘以空速）除以重量，计算爬升率。它利用可用的比剩余功率，表明飞机获得高度的速率。",
+        "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "正值表示车轮打滑（驱动时），负值表示制动（−1 表示车轮抱死）；车轮速度与车速须使用相同单位。纵向附着力峰值通常出现在滑移率约 0.1-0.2 处。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }
