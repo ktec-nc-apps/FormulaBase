@@ -25287,7 +25287,9 @@
         "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "结果为每米波峰长度的功率（W/m）。H 为海况的有效波高，T 为其能量周期；波高为 H 的单个规则波所携带的功率是该值的两倍。采用线性波近似，适用于深水情形。",
         "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool.": "用气体的摩尔质量除以空气的平均摩尔质量（约 28.96 g/mol），得到其相对于空气的蒸气密度。数值大于 1 表示该蒸气比空气重，容易下沉聚集。",
         "κ is 0.052 for the nose and 0.214 for hips.": "鼻子的 κ 为 0.052，髋部为 0.214。",
-        "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "这三个系数可调，并不存在唯一的物理正确值。纯粹的平方反比光照只使用 kq 项，因此常数项主要用于防止近距离时数值超过 1。"
+        "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "这三个系数可调，并不存在唯一的物理正确值。纯粹的平方反比光照只使用 kq 项，因此常数项主要用于防止近距离时数值超过 1。",
+        "Thin-Film Destructive Thickness (min)": "薄膜相消干涉厚度（最小值）",
+        "Radiometric Age (Daughter/Parent Ratio)": "放射性同位素年龄（子体/母体比值）"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }
