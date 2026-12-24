@@ -25283,7 +25283,8 @@
         "The integral could not be calculated accurately enough. It may not converge.": "İntegral yeterince doğru hesaplanamadı. Yakınsamıyor olabilir.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Siz düzenlerken bu formül başka bir yerde değiştirildi, bu nedenle değişiklikleriniz kaydedilmedi. Gerekenleri kopyalayın, bu pencereyi kapatın ve formülü yeniden açın.",
         "Calculating…": "Hesaplanıyor…",
-        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta rüzgâr ile amaçlanan rota arasındaki radyan cinsinden açıdır (0 = tam karşı rüzgâr). Bu yalnızca büyüklüğü verir; gereken baş (rüzgâr düzeltme açısı) ayrıca bulunmalıdır."
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta rüzgâr ile amaçlanan rota arasındaki radyan cinsinden açıdır (0 = tam karşı rüzgâr). Bu yalnızca büyüklüğü verir; gereken baş (rüzgâr düzeltme açısı) ayrıca bulunmalıdır.",
+        "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "Sonuç dalga tepesinin metresi başına güçtür (W/m). H belirgin dalga yüksekliği, T deniz durumunun enerji periyodudur; H yüksekliğindeki tek bir düzenli dalga bunun iki katı güç taşır. Doğrusal dalga yaklaşımıyla derin suda geçerlidir."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

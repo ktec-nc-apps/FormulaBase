@@ -25284,6 +25284,7 @@ OC.L10N.register(
     "The integral could not be calculated accurately enough. It may not converge.": "ไม่สามารถคำนวณปริพันธ์ได้แม่นยำเพียงพอ ปริพันธ์นี้อาจไม่ลู่เข้า",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "สูตรนี้ถูกแก้ไขจากที่อื่นขณะที่คุณกำลังแก้ไขอยู่ การเปลี่ยนแปลงของคุณจึงไม่ได้บันทึก คัดลอกสิ่งที่ต้องการ แล้วปิดหน้าต่างนี้และเปิดสูตรอีกครั้ง",
     "Calculating…": "กำลังคำนวณ…",
-    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta คือมุมระหว่างลมกับเส้นทางที่ตั้งใจเป็นเรเดียน (0 = ลมปะทะหน้าตรงพอดี) ค่านี้ให้เฉพาะขนาด ทิศมุ่งหน้าที่ต้องใช้ (มุมแก้ลม) ต้องหาแยกต่างหาก"
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta คือมุมระหว่างลมกับเส้นทางที่ตั้งใจเป็นเรเดียน (0 = ลมปะทะหน้าตรงพอดี) ค่านี้ให้เฉพาะขนาด ทิศมุ่งหน้าที่ต้องใช้ (มุมแก้ลม) ต้องหาแยกต่างหาก",
+    "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "ผลลัพธ์คือกำลังต่อหนึ่งเมตรของสันคลื่น (W/m) H คือความสูงคลื่นนัยสำคัญ และ T คือคาบพลังงานของสภาพทะเล คลื่นสม่ำเสมอขบวนเดียวที่มีความสูง H จะพากำลังเป็นสองเท่าของค่านี้ สูตรนี้ใช้ได้ในน้ำลึกโดยใช้การประมาณคลื่นเชิงเส้น"
 },
 "nplurals=1; plural=0;");

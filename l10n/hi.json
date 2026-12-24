@@ -25283,7 +25283,8 @@
         "The integral could not be calculated accurately enough. It may not converge.": "समाकलन की पर्याप्त सटीकता से गणना नहीं हो सकी। संभव है कि यह अभिसरित न हो।",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "आपके संपादन के दौरान यह सूत्र कहीं और बदल दिया गया, इसलिए आपके बदलाव सहेजे नहीं गए। जो चाहिए उसे कॉपी करें, फिर यह विंडो बंद करके सूत्र दोबारा खोलें।",
         "Calculating…": "गणना हो रही है…",
-        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta पवन और इच्छित ट्रैक के बीच का कोण है, रेडियन में (0 = पूर्णतः हेडविंड)। इससे केवल परिमाण मिलता है; आवश्यक हेडिंग (पवन सुधार कोण) अलग से निकालनी होती है।"
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta पवन और इच्छित ट्रैक के बीच का कोण है, रेडियन में (0 = पूर्णतः हेडविंड)। इससे केवल परिमाण मिलता है; आवश्यक हेडिंग (पवन सुधार कोण) अलग से निकालनी होती है।",
+        "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "परिणाम तरंग शिखर के प्रति मीटर शक्ति (W/m) है। H सार्थक तरंग ऊँचाई और T समुद्री दशा का ऊर्जा आवर्तकाल है; H ऊँचाई की एकल नियमित तरंग इससे दोगुनी शक्ति वहन करती है। रैखिक-तरंग सन्निकटन के साथ गहरे जल में मान्य।"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -262,6 +262,8 @@
 {"group": "dateline", "name": "Rhumb Line Distance (Mercator)", "values": {"lat1": 10, "lat2": 12, "lon1": -20, "lon2": 30}, "want": 5461.829518154903, "tol": 1e-09},
 {"group": "dateline", "name": "Rhumb Line Bearing (Mercator)", "values": {"lat1": 10, "lat2": 12, "lon1": -20, "lon2": 30}, "want": 87.66643697391741, "tol": 1e-09},
 {"group": "dateline", "name": "Equirectangular Approximation Distance", "values": {"lat1": 10, "lat2": 12, "lon1": -20, "lon2": 30}, "want": 5462.127298577109, "tol": 1e-09},
-{"group": "dateline", "name": "Convergence of Meridians", "values": {"lat": 10, "lon1": -20, "lon2": 30}, "want": 8.682408883346518, "tol": 1e-09}
+{"group": "dateline", "name": "Convergence of Meridians", "values": {"lat": 10, "lon1": -20, "lon2": 30}, "want": 8.682408883346518, "tol": 1e-09},
+{"group": "wave", "name": "Deep-Water Wave Power", "values": {"H": 2, "T": 8}, "want": 15699.362294358098, "tol": 1e-09},
+{"group": "wave", "name": "Deep-Water Wave Power", "values": {"H": 3, "T": 10}, "want": 44154.45645288215, "tol": 1e-09}
 ],
 "rules": []}

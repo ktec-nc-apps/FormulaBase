@@ -1,5 +1,8 @@
 {"texts": [
-{"name": "Ground Speed (Wind Triangle)", "field": "notes", "text": "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately."}
+{"name": "Ground Speed (Wind Triangle)", "field": "notes", "text": "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately."},
+{"name": "Deep-Water Wave Power", "input": "H", "text": "Significant wave height"},
+{"name": "Deep-Water Wave Power", "input": "T", "text": "Wave energy period"},
+{"name": "Deep-Water Wave Power", "field": "notes", "text": "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation."}
 ],
 "units": [],
 "shown": []}

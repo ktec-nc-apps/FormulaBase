@@ -25284,6 +25284,7 @@ OC.L10N.register(
     "The integral could not be calculated accurately enough. It may not converge.": "无法以足够的精度计算该积分，它可能不收敛。",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "在您编辑期间，此公式已在别处被更改，因此您的更改未保存。请先复制需要的内容，然后关闭此窗口并重新打开该公式。",
     "Calculating…": "正在计算…",
-    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta 是风向与预定航迹之间的夹角（弧度，0 表示完全逆风）。此处只给出大小；所需航向（风修正角）需另行计算。"
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta 是风向与预定航迹之间的夹角（弧度，0 表示完全逆风）。此处只给出大小；所需航向（风修正角）需另行计算。",
+    "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "结果为每米波峰长度的功率（W/m）。H 为海况的有效波高，T 为其能量周期；波高为 H 的单个规则波所携带的功率是该值的两倍。采用线性波近似，适用于深水情形。"
 },
 "nplurals=1; plural=0;");

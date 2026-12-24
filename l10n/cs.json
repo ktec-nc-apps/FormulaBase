@@ -25283,7 +25283,8 @@
         "The integral could not be calculated accurately enough. It may not converge.": "Integrál se nepodařilo spočítat dostatečně přesně. Je možné, že nekonverguje.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Tento vzorec byl během vašich úprav změněn jinde, proto vaše změny nebyly uloženy. Zkopírujte si, co potřebujete, zavřete toto okno a vzorec znovu otevřete.",
         "Calculating…": "Počítá se…",
-        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta je úhel mezi větrem a zamýšlenou tratí v radiánech (0 = čistý protivítr). Udává jen velikost; potřebný kurz (úhel opravy na vítr) je třeba určit zvlášť."
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta je úhel mezi větrem a zamýšlenou tratí v radiánech (0 = čistý protivítr). Udává jen velikost; potřebný kurz (úhel opravy na vítr) je třeba určit zvlášť.",
+        "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "Výsledkem je výkon na metr hřebene vlny (W/m). H je významná výška vln a T energetická perioda daného stavu moře; jediná pravidelná vlna o výšce H nese dvojnásobný výkon. Platí v hluboké vodě s aproximací lineárních vln."
     },
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 }

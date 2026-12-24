@@ -25284,6 +25284,7 @@ OC.L10N.register(
     "The integral could not be calculated accurately enough. It may not converge.": "적분을 충분히 정확하게 계산할 수 없습니다. 수렴하지 않을 수도 있습니다.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "편집하는 동안 이 수식이 다른 곳에서 변경되어 변경 내용을 저장하지 않았습니다. 필요한 내용을 복사한 다음 이 창을 닫고 수식을 다시 여세요.",
     "Calculating…": "계산 중…",
-    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta는 풍향과 의도한 항적 사이의 각도(라디안, 0이면 완전한 정풍)입니다. 크기만 구하므로 필요한 기수 방향(바람 보정각)은 따로 구해야 합니다."
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta는 풍향과 의도한 항적 사이의 각도(라디안, 0이면 완전한 정풍)입니다. 크기만 구하므로 필요한 기수 방향(바람 보정각)은 따로 구해야 합니다.",
+    "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "결과는 파봉선 1미터당 일률(W/m)입니다. H와 T는 각각 해상 상태의 유의파고와 에너지 주기이며, 파고가 H인 단일 규칙파는 이 값의 두 배를 전달합니다. 선형파 근사를 사용하여 심해에서 유효합니다."
 },
 "nplurals=1; plural=0;");

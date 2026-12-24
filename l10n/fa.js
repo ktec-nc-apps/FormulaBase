@@ -25284,6 +25284,7 @@ OC.L10N.register(
     "The integral could not be calculated accurately enough. It may not converge.": "انتگرال با دقت کافی محاسبه نشد. ممکن است همگرا نباشد.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "این فرمول هنگام ویرایش شما در جای دیگری تغییر کرد، بنابراین تغییرات شما ذخیره نشد. آنچه را لازم دارید کپی کنید، سپس این پنجره را ببندید و فرمول را دوباره باز کنید.",
     "Calculating…": "در حال محاسبه…",
-    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta زاویهٔ بین باد و مسیر مورد نظر برحسب رادیان است (0 = باد کاملاً روبه‌رو). فقط اندازه را می‌دهد؛ سمت لازم (زاویهٔ تصحیح باد) باید جداگانه به دست آید."
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta زاویهٔ بین باد و مسیر مورد نظر برحسب رادیان است (0 = باد کاملاً روبه‌رو). فقط اندازه را می‌دهد؛ سمت لازم (زاویهٔ تصحیح باد) باید جداگانه به دست آید.",
+    "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "نتیجه توان بر متر تاج موج (W/m) است. H ارتفاع موج شاخص و T دورهٔ انرژی وضعیت دریاست؛ یک موج منظم منفرد با ارتفاع H دو برابر این توان را حمل می‌کند. این رابطه در آب عمیق با تقریب موج خطی معتبر است."
 },
 "nplurals=2; plural=(n > 1);");
