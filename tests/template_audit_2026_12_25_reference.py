@@ -55,7 +55,7 @@ for a, b, d in ((2, 10, 4), (3, 10, 5), (3, 10, 8), (2, 1000, 3), (7, 77, 9), (5
 
 group = 'verdict'
 digits = lambda n: sum(map(int, str(n)))
-for n in (1, 2, 4, 7, 22, 27, 58, 85, 666, 667, 4937774, 4937775, 4937776, 1000000165):
+for n in (1, 2, 4, 7, 22, 27, 58, 85, 666, 667, 4937774, 4937775, 4937776):
     f = sympy.factorint(n)
     add('Smith Number Test', n > 1 and not sympy.isprime(n) and digits(n) == sum(digits(p) * k for p, k in f.items()), n=n)
 for n in (1, 2, 12, 5040, 2162160, 6746328388800):

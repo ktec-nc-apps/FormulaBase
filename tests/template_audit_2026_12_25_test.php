@@ -26,7 +26,12 @@ foreach ($want['cases'] as $c) {
 		check($what, false, 'no such template');
 		continue;
 	}
-	$got = (float)$fc->evaluate($fc->parse($t['expression']), $scopeOf($t, $c['values']));
+	try {
+		$got = (float)$fc->evaluate($fc->parse($t['expression']), $scopeOf($t, $c['values']));
+	} catch (Throwable $e) {
+		check($what, false, $e->getMessage());
+		continue;
+	}
 	$ok = $c['want'] === 'none' ? is_nan($got) : abs($got - $c['want']) <= $c['tol'] * (abs($c['want']) ?: 1);
 	check($what, $ok, "got $got, want {$c['want']}");
 }

@@ -3,7 +3,7 @@
 // which must be there in every language.
 //   node template_audit_2026_12_25_test.cjs        (FORMULABASE_TEMPLATES: another data/templates)
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const fb = require('./js_load.cjs').load();
+const fb = require('./js_load.cjs').loadFast();
 const dir = process.env.FORMULABASE_TEMPLATES || path.join(__dirname, '..', 'data', 'templates');
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(...p)));
 const all = {};
@@ -16,7 +16,7 @@ const want = read(__dirname, 'template_audit_2026_12_25_expected.json');
 for (const c of want.cases) {
   const what = c.name + ' ' + JSON.stringify(c.values), t = all[c.name];
   if (!t) { check(what, false, 'no such template'); continue; }
-  const got = fb.evalTop(fb.parseAST(t.expression), scopeOf(t, c.values));
+  let got; try { got = fb.evalTop(fb.parseAST(t.expression), scopeOf(t, c.values)); } catch (e) { got = e.message; }
   const ok = c.want === 'none' ? Number.isNaN(got) : Math.abs(got - c.want) <= c.tol * (Math.abs(c.want) || 1);
   check(what, ok, `got ${got}, want ${c.want}`);
 }
