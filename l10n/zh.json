@@ -25323,7 +25323,15 @@
         "Estimates the average coseismic slip on a fault in metres from earthquake magnitude M using the Wells and Coppersmith regression, 10^(-4.80+0.69*M). It gives the mean surface displacement along the rupture.": "使用 Wells and Coppersmith 回归公式 10^(-4.80+0.69*M)，根据地震震级 M 估算断层的平均同震滑移量（米），给出沿破裂带的平均地表位移量。",
         "PGA is in cm/s^2 (gal) and log is base-10. Valid roughly for intensities V-VIII; at higher intensities velocity-based relations are used instead.": "PGA 以 cm/s²（伽）为单位，log 为以 10 为底的对数。此公式大致适用于 V 到 VIII 度烈度；在更高烈度时，则改用基于速度的关系式。",
         "Rise and run must share the same length unit. Percent grade is not the same as the slope angle in degrees; the two coincide only at zero.": "高差与水平距离必须使用相同的长度单位。百分比坡度与以度表示的坡角并不相同；仅在坡度为零时两者才相等。",
-        "Valid for the ocean interior away from western boundary currents. A positive wind stress curl drives northward transport; sign conventions must be applied consistently.": "适用于远离西边界流的大洋内区。正的风应力旋度驱动向北输送；须始终保持一致的符号约定。"
+        "Valid for the ocean interior away from western boundary currents. A positive wind stress curl drives northward transport; sign conventions must be applied consistently.": "适用于远离西边界流的大洋内区。正的风应力旋度驱动向北输送；须始终保持一致的符号约定。",
+        "Requires n2 greater than n1, both positive integers; the result is a wavenumber (1/m), whose reciprocal is the wavelength. Strictly valid for hydrogen; for a hydrogen-like ion multiply the result by Z².": "要求 n2 大于 n1，且两者均为正整数；结果为波数（单位 1/m），其倒数即为波长。严格来说该公式仅适用于氢原子；对于类氢离子，应将结果乘以 Z²。",
+        "Temperature must be absolute (K) and overpotential in volts; at zero overpotential the net current is zero. The anodic and cathodic transfer coefficients typically sum to 1 for a single-step reaction.": "温度必须为绝对温度（K），过电位以伏特为单位；过电位为零时净电流为零。对单步反应而言，阳极和阴极传递系数之和通常等于 1。",
+        "z carries sign; the concentration ratio cout/cin is dimensionless, so any consistent concentration unit works. T is absolute temperature in kelvin and the result is the inside-minus-outside potential.": "z 带有符号；浓度比 cout/cin 为无量纲量，因此任何一致的浓度单位均可使用。T 为以开尔文表示的绝对温度，结果为内侧减外侧的电位。",
+        "Individuals on the path": "路径上的个体数",
+        "Estimates the recombination frequency between two linked genes from a test-cross offspring count, expressed as the percentage of recombinant offspring among the total. This value is used to construct genetic linkage maps, where 1% recombination frequency corresponds to 1 map unit (centimorgan).": "根据测交子代的计数，估算两个连锁基因间的重组频率，以重组型子代占总数的百分比表示。该值用于构建遗传连锁图谱，其中 1% 的重组频率对应 1 个图距单位（厘摩）。",
+        "Monozygotic twin correlation": "同卵双胞胎相关系数",
+        "Dizygotic twin correlation": "异卵双胞胎相关系数",
+        "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance.": "利用法尔科纳公式——将同卵双胞胎（MZ）与异卵双胞胎（DZ）的性状相关系数之差乘以 2——估算某性状的广义遗传力（H²）。由于同卵双胞胎共享约 100% 的基因，而异卵双胞胎平均共享约 50%，将差值加倍可分离出遗传因素对性状方差的贡献。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }
