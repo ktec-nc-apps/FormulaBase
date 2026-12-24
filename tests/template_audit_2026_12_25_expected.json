@@ -393,6 +393,21 @@
 {"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 0}, "want": 0.0, "tol": 1e-09},
 {"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 1}, "want": 0.0, "tol": 1e-09},
 {"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 2}, "want": 2.0, "tol": 1e-09},
-{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 8}, "want": 254.0, "tol": 1e-09}
+{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 8}, "want": 254.0, "tol": 1e-09},
+{"group": "defaults", "name": "Hamming Distance between Two Integers", "values": {}, "want": 2.0, "tol": 1e-09}
 ],
-"rules": []}
+"rules": [
+{"group": "defaults", "name": "Adiabatic Work (Ideal Gas)", "holds": "abs(P1 * V1^gamma / (P2 * V2^gamma) - 1) < 0.005"},
+{"group": "defaults", "name": "Polytropic Process Work", "holds": "abs(P1 * V1^npoly / (P2 * V2^npoly) - 1) < 0.005"},
+{"group": "defaults", "name": "Polytropic Exponent from Two States", "holds": "and(p2 * v2 > p1 * v1, p2 * v2^1.4 < p1 * v1^1.4)"},
+{"group": "defaults", "name": "Kohlrausch's Law (Molar Conductivity)", "holds": "abs(Kc / ((60.6 + 0.230 * Lambda0 * 1e4) * 1e-4) - 1) < 0.02"},
+{"group": "defaults", "name": "Thomas Precession Rate", "holds": "abs(gamma * sqrt(1 - (v / c)^2) - 1) < 0.001"},
+{"group": "defaults", "name": "Neutron Diffusion Length", "holds": "abs(sqrt(D / Sa) / 2.85 - 1) < 0.01"},
+{"group": "defaults", "name": "Kozeny-Carman Pressure Gradient", "holds": "1.2 * u * dp / (mu * (1 - eps)) < 10"},
+{"group": "defaults", "name": "Poiseuille Flow Rate", "holds": "1000 * (r^2 * dp / (8 * mu * l)) * 2 * r / mu < 2300"},
+{"group": "defaults", "name": "Stokes Drag", "holds": "1000 * v * 2 * r / mu < 1"},
+{"group": "defaults", "name": "Ekman Number", "holds": "nu > 1e-5"},
+{"group": "defaults", "name": "Lewis Number", "holds": "abs(alpha / (0.6 / (1000 * 4182)) - 1) < 0.01"},
+{"group": "defaults", "name": "Nozzle Thrust Coefficient", "holds": "F / (pc * At) < 2.25"},
+{"group": "defaults", "name": "Fresh Water Allowance", "holds": "D / (100 * TPC) < 15"}
+]}
