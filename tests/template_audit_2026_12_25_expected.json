@@ -159,6 +159,16 @@
 {"group": "verdict", "name": "Highly Composite Number Test", "values": {"n": 12}, "want": 1.0, "tol": 1e-09},
 {"group": "verdict", "name": "Highly Composite Number Test", "values": {"n": 720}, "want": 1.0, "tol": 1e-09},
 {"group": "verdict", "name": "Highly Composite Number Test", "values": {"n": 721}, "want": 0.0, "tol": 1e-09},
-{"group": "verdict", "name": "Highly Composite Number Test", "values": {"n": 1081080}, "want": "none", "tol": 1e-09}
+{"group": "verdict", "name": "Highly Composite Number Test", "values": {"n": 1081080}, "want": "none", "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 0}, "want": 0.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 1}, "want": 1.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 2}, "want": 1.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 3}, "want": 0.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 1024}, "want": 1.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 1023}, "want": 0.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 1099511627776}, "want": 1.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 1099511627777}, "want": 0.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 4503599627370495}, "want": 0.0, "tol": 1e-09},
+{"group": "pow2", "name": "Power of Two Test", "values": {"n": 9007199254740992}, "want": 1.0, "tol": 1e-09}
 ],
 "rules": []}
