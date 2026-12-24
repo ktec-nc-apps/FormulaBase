@@ -25284,7 +25284,8 @@
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "編集している間に、この計算式がほかの場所で変更されたため、保存しませんでした。必要な内容をコピーしてからこの画面を閉じ、計算式を開き直してください。",
         "Calculating…": "計算中…",
         "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta は風と目標航路のなす角で、ラジアンで指定します（0 = 正面からの向かい風）。求まるのは大きさのみで、必要な機首方位（偏流修正角）は別途計算する必要があります。",
-        "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "結果は波頂1メートルあたりのパワー（W/m）です。H は海面状態の有義波高、T はエネルギー周期です。波高 H の規則波が 1 種類だけのときは、この 2 倍になります。線形波近似の深水域で有効です。"
+        "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "結果は波頂1メートルあたりのパワー（W/m）です。H は海面状態の有義波高、T はエネルギー周期です。波高 H の規則波が 1 種類だけのときは、この 2 倍になります。線形波近似の深水域で有効です。",
+        "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool.": "気体のモル質量を空気の平均モル質量（約28.96 g/mol）で割ることで、空気に対する蒸気密度を求めます。値が1を超える場合、その蒸気は空気より重く、下に沈んで滞留しやすいことを意味します。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }
