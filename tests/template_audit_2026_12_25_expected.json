@@ -331,6 +331,9 @@
 {"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": "0.1"}, "want": 0.4689955935892812, "tol": 1e-09},
 {"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": "0.1"}, "want": 0.5310044064107188, "tol": 1e-09},
 {"group": "entropy", "name": "Shannon Entropy (Binary)", "values": {"p": "0.5"}, "want": 1.0, "tol": 1e-09},
-{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": "0.5"}, "want": 0.0, "tol": 1e-09}
+{"group": "entropy", "name": "Binary Symmetric Channel Capacity", "values": {"p": "0.5"}, "want": 0.0, "tol": 1e-09},
+{"group": "yates", "name": "Chi-Square Test for a 2×2 Table (Yates)", "values": {"a": 10, "b": 10, "c": 10, "d": 10, "nn": 40}, "want": 0.0, "tol": 1e-09},
+{"group": "yates", "name": "Chi-Square Test for a 2×2 Table (Yates)", "values": {"a": 12, "b": 10, "c": 11, "d": 10, "nn": 43}, "want": 0.0, "tol": 1e-09},
+{"group": "yates", "name": "Chi-Square Test for a 2×2 Table (Yates)", "values": {"a": 30, "b": 10, "c": 20, "d": 25, "nn": 85}, "want": 6.9499305555555555, "tol": 1e-09}
 ],
 "rules": []}
