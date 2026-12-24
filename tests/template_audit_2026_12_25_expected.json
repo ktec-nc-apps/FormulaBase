@@ -306,6 +306,16 @@
 {"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 12}, "want": 0.15776898982320378, "tol": 1e-08},
 {"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 12}, "want": 115.34292773903381, "tol": 1e-08},
 {"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 238}, "want": 0.008379871802859054, "tol": 1e-08},
-{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 238}, "want": 2171.5770384971165, "tol": 1e-08}
+{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 238}, "want": 2171.5770384971165, "tol": 1e-08},
+{"group": "fresnel", "name": "Fresnel Reflectance (s-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 45}, "want": 1.0, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (p-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 45}, "want": 1.0, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (s-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 80}, "want": 1.0, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (p-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 80}, "want": 1.0, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (s-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 30}, "want": 0.10577279114504319, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (p-Polarised)", "values": {"n1": 1.5, "n2": 1, "ti": 30}, "want": 0.004607543445708644, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (s-Polarised)", "values": {"n1": 1, "n2": 1.5, "ti": 45}, "want": 0.0920133630455244, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (p-Polarised)", "values": {"n1": 1, "n2": 1.5, "ti": 45}, "want": 0.008466458978947477, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (s-Polarised)", "values": {"n1": 1, "n2": 1.5, "ti": 0}, "want": 0.04, "tol": 1e-09},
+{"group": "fresnel", "name": "Fresnel Reflectance (p-Polarised)", "values": {"n1": 1, "n2": 1.5, "ti": 0}, "want": 0.04, "tol": 1e-09}
 ],
 "rules": []}
