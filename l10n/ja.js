@@ -25287,6 +25287,7 @@ OC.L10N.register(
     "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta は風と目標航路のなす角で、ラジアンで指定します（0 = 正面からの向かい風）。求まるのは大きさのみで、必要な機首方位（偏流修正角）は別途計算する必要があります。",
     "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "結果は波頂1メートルあたりのパワー（W/m）です。H は海面状態の有義波高、T はエネルギー周期です。波高 H の規則波が 1 種類だけのときは、この 2 倍になります。線形波近似の深水域で有効です。",
     "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool.": "気体のモル質量を空気の平均モル質量（約28.96 g/mol）で割ることで、空気に対する蒸気密度を求めます。値が1を超える場合、その蒸気は空気より重く、下に沈んで滞留しやすいことを意味します。",
-    "κ is 0.052 for the nose and 0.214 for hips.": "κ は鼻で 0.052、腰で 0.214 です。"
+    "κ is 0.052 for the nose and 0.214 for hips.": "κ は鼻で 0.052、腰で 0.214 です。",
+    "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "3つの係数は調整用で、物理的に唯一正しい値があるわけではありません。純粋な逆二乗減衰はkqだけを使い、定数項は主に近距離で値が1を超えないようにする役割です。"
 },
 "nplurals=1; plural=0;");

@@ -25286,7 +25286,8 @@
         "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta คือมุมระหว่างลมกับเส้นทางที่ตั้งใจเป็นเรเดียน (0 = ลมปะทะหน้าตรงพอดี) ค่านี้ให้เฉพาะขนาด ทิศมุ่งหน้าที่ต้องใช้ (มุมแก้ลม) ต้องหาแยกต่างหาก",
         "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "ผลลัพธ์คือกำลังต่อหนึ่งเมตรของสันคลื่น (W/m) H คือความสูงคลื่นนัยสำคัญ และ T คือคาบพลังงานของสภาพทะเล คลื่นสม่ำเสมอขบวนเดียวที่มีความสูง H จะพากำลังเป็นสองเท่าของค่านี้ สูตรนี้ใช้ได้ในน้ำลึกโดยใช้การประมาณคลื่นเชิงเส้น",
         "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool.": "หารมวลโมลาร์ของแก๊สด้วยมวลโมลาร์เฉลี่ยของอากาศ (ประมาณ 28.96 g/mol) เพื่อให้ได้ความหนาแน่นไอเทียบกับอากาศ ค่าที่มากกว่า 1 หมายถึงไอหนาแน่นกว่าอากาศและมีแนวโน้มจมลงสะสมอยู่ต่ำ",
-        "κ is 0.052 for the nose and 0.214 for hips.": "κ เท่ากับ 0.052 สำหรับจมูก และ 0.214 สำหรับสะโพก"
+        "κ is 0.052 for the nose and 0.214 for hips.": "κ เท่ากับ 0.052 สำหรับจมูก และ 0.214 สำหรับสะโพก",
+        "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "สัมประสิทธิ์ทั้งสามปรับได้ ไม่มีชุดค่าเดียวที่ถูกต้องตามหลักฟิสิกส์ แสงตามกฎกำลังสองผกผันล้วนใช้เฉพาะ kq พจน์คงที่จึงมีไว้เพื่อป้องกันไม่ให้ค่าเกิน 1 ที่ระยะใกล้เป็นหลัก"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

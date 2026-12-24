@@ -4,9 +4,20 @@
 {"name": "Deep-Water Wave Power", "input": "T", "text": "Wave energy period"},
 {"name": "Deep-Water Wave Power", "field": "notes", "text": "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation."},
 {"name": "Vapor Density (Relative to Air)", "field": "description", "text": "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool."},
-{"name": "Object Keypoint Similarity (One Keypoint)", "field": "notes", "text": "κ is 0.052 for the nose and 0.214 for hips."}
+{"name": "Object Keypoint Similarity (One Keypoint)", "field": "notes", "text": "κ is 0.052 for the nose and 0.214 for hips."},
+{"name": "Light Attenuation (Quadratic)", "field": "notes", "text": "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range."}
 ],
-"units": [],
+"units": [
+{"name": "Decibel level", "want": "dB"},
+{"name": "Beer-Lambert Absorbance", "want": ""},
+{"name": "Enzyme Turnover Number (kcat)", "input": "vmax", "want": "µmol/(L·s)"},
+{"name": "Enzyme Turnover Number (kcat)", "input": "et", "want": "µmol/L"},
+{"name": "PID Controller Output", "input": "ie", "want": "s"},
+{"name": "Light Attenuation (Quadratic)", "input": "kl", "want": "1/m"},
+{"name": "Light Attenuation (Quadratic)", "input": "kq", "want": "1/m²"},
+{"name": "BTU for room cooling", "want": "BTU/h"},
+{"name": "BTU for room cooling", "input": "factor", "want": "BTU/(h·m2)"}
+],
 "shown": [
 "Newton's law of gravitation",
 "Half-life to Decay Constant",

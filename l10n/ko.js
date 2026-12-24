@@ -25287,6 +25287,7 @@ OC.L10N.register(
     "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta는 풍향과 의도한 항적 사이의 각도(라디안, 0이면 완전한 정풍)입니다. 크기만 구하므로 필요한 기수 방향(바람 보정각)은 따로 구해야 합니다.",
     "Result is power per metre of wave crest (W/m). H is the significant wave height and T the energy period of the sea state; a single regular wave of height H carries twice as much. Valid in deep water using the linear-wave approximation.": "결과는 파봉선 1미터당 일률(W/m)입니다. H와 T는 각각 해상 상태의 유의파고와 에너지 주기이며, 파고가 H인 단일 규칙파는 이 값의 두 배를 전달합니다. 선형파 근사를 사용하여 심해에서 유효합니다.",
     "Divides a gas's molar mass by the average molar mass of air (about 28.96 g/mol) to give its vapor density relative to air. Values above 1 mean the vapor is denser than air and tends to sink and pool.": "기체의 몰질량을 공기의 평균 몰질량(약 28.96 g/mol)으로 나누어 공기에 대한 상대 증기밀도를 계산합니다. 값이 1보다 크면 증기가 공기보다 무거워 가라앉아 고이는 경향이 있음을 의미합니다.",
-    "κ is 0.052 for the nose and 0.214 for hips.": "κ는 코가 0.052, 엉덩이가 0.214입니다."
+    "κ is 0.052 for the nose and 0.214 for hips.": "κ는 코가 0.052, 엉덩이가 0.214입니다.",
+    "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "세 가지 계수는 조정 가능합니다. 물리적으로 올바른 단일 세트는 없습니다. 순수 역제곱광은 kq만 사용하므로 상수항은 주로 근거리에서 값이 1을 초과하는 것을 방지합니다."
 },
 "nplurals=1; plural=0;");
