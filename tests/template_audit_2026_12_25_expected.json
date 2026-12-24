@@ -389,6 +389,10 @@
 {"group": "acos", "name": "Angle between two vectors (2D)", "values": {"x1": -5, "y1": 6, "x2": -15, "y2": 18}, "want": 0.0, "tol": 1e-07},
 {"group": "acos", "name": "2-Link Arm Elbow Angle (Inverse Kinematics)", "values": {"x": "0.1", "y": 0, "l1": "0.4", "l2": "0.3"}, "want": 3.141592653589793, "tol": 1e-07},
 {"group": "acos", "name": "2-Link Arm Elbow Angle (Inverse Kinematics)", "values": {"x": "0.7", "y": 0, "l1": "0.4", "l2": "0.3"}, "want": 0.0, "tol": 1e-07},
-{"group": "acos", "name": "2-Link Arm Elbow Angle (Inverse Kinematics)", "values": {"x": "0.8", "y": 0, "l1": "0.4", "l2": "0.3"}, "want": "none", "tol": 1e-07}
+{"group": "acos", "name": "2-Link Arm Elbow Angle (Inverse Kinematics)", "values": {"x": "0.8", "y": 0, "l1": "0.4", "l2": "0.3"}, "want": "none", "tol": 1e-07},
+{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 0}, "want": 0.0, "tol": 1e-09},
+{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 1}, "want": 0.0, "tol": 1e-09},
+{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 2}, "want": 2.0, "tol": 1e-09},
+{"group": "hosts", "name": "Usable Hosts per Subnet", "values": {"h": 8}, "want": 254.0, "tol": 1e-09}
 ],
 "rules": []}
