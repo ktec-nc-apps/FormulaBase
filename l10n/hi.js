@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ नाक के लिए 0.052 और कूल्हों के लिए 0.214 है।",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "तीन गुणांक ट्यून करने योग्य हैं; एक भी भौतिक रूप से सही सेट नहीं है। शुद्ध व्युत्क्रम-वर्ग प्रकाश केवल kq का उपयोग करता है, इसलिए स्थिर पद मुख्य रूप से छोटी दूरी पर मान को 1 से अधिक होने से रोकता है।",
     "Thin-Film Destructive Thickness (min)": "पतली फ़िल्म में विनाशी व्यतिकरण हेतु मोटाई (न्यूनतम)",
-    "Radiometric Age (Daughter/Parent Ratio)": "रेडियोमेट्रिक आयु (संतति/जनक अनुपात)"
+    "Radiometric Age (Daughter/Parent Ratio)": "रेडियोमेट्रिक आयु (संतति/जनक अनुपात)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "कोण γ रेडियन में दर्ज किया जाना चाहिए और यह भुजा c के सम्मुख कोण, अर्थात भुजाओं a और b के बीच का कोण, होना चाहिए। जब γ समकोण हो तो सूत्र घटकर √(a² + b²) हो जाता है।",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "टोपी की ऊँचाई h को काटने वाले तल से टोपी के शीर्ष तक मापा जाता है और यह गोले के व्यास 2r से अधिक नहीं होनी चाहिए (2r के बराबर h पूरा गोला देता है)।",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "1000 तक की संख्याओं के औसतन लगभग 7.06 भाजक होते हैं।",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "x = 100,000 पर अनुमान की त्रुटि केवल लगभग 0.0003 है।",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "यह सन्निकटन तब मान्य है जब n, N से बहुत छोटा हो; यह छोटे समूहों के लिए सटीक मान को थोड़ा अधिक आँकता है और लगभग √(3N) से अधिक लोगों के लिए उसे कम आँकता है। जन्मदिनों को N दिनों पर एकसमान और स्वतंत्र रूप से वितरित माना जाता है।",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "z-स्कोर को T-स्कोर (माध्य 50, मानक विचलन 10) में बदलता है, जो मनोवैज्ञानिक रिपोर्टों में सामान्य है।"
 },
 "nplurals=2; plural=(n != 1);");

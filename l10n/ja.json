@@ -25289,7 +25289,13 @@
         "κ is 0.052 for the nose and 0.214 for hips.": "κ は鼻で 0.052、腰で 0.214 です。",
         "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "3つの係数は調整用で、物理的に唯一正しい値があるわけではありません。純粋な逆二乗減衰はkqだけを使い、定数項は主に近距離で値が1を超えないようにする役割です。",
         "Thin-Film Destructive Thickness (min)": "薄膜の弱め合う最小膜厚",
-        "Radiometric Age (Daughter/Parent Ratio)": "放射年代（娘核種／親核種の比）"
+        "Radiometric Age (Daughter/Parent Ratio)": "放射年代（娘核種／親核種の比）",
+        "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "角γはラジアンで入力し、辺cの対角、つまり辺aとbに挟まれた角である必要があります。γが直角のとき式は √(a² + b²) に一致します。",
+        "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "球冠の高さhは切断面から球冠の頂点までを測り、球の直径2rを超えないようにします（hが2rなら球全体になります）。",
+        "The numbers up to 1000 have about 7.06 divisors on average.": "1000 までの数の約数は、平均で約 7.06 個です。",
+        "At x = 100,000 the estimate is off by only about 0.0003.": "x = 100,000 では、推定値の誤差は約 0.0003 しかありません。",
+        "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "これは n が N よりずっと小さいときに有効な近似で、人数が少ないうちは正確な値よりわずかに大きく、約 √(3N) 人を超えると小さくなります。誕生日は N 日にわたり一様かつ独立に分布すると仮定します。",
+        "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "z 値を T 得点（平均 50、標準偏差 10）に直します。心理検査の報告でよく使われます。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

@@ -25289,7 +25289,13 @@
         "κ is 0.052 for the nose and 0.214 for hips.": "κ เท่ากับ 0.052 สำหรับจมูก และ 0.214 สำหรับสะโพก",
         "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "สัมประสิทธิ์ทั้งสามปรับได้ ไม่มีชุดค่าเดียวที่ถูกต้องตามหลักฟิสิกส์ แสงตามกฎกำลังสองผกผันล้วนใช้เฉพาะ kq พจน์คงที่จึงมีไว้เพื่อป้องกันไม่ให้ค่าเกิน 1 ที่ระยะใกล้เป็นหลัก",
         "Thin-Film Destructive Thickness (min)": "ความหนาฟิล์มบางที่แทรกสอดแบบหักล้าง (ต่ำสุด)",
-        "Radiometric Age (Daughter/Parent Ratio)": "อายุจากการสลายกัมมันตรังสี (อัตราส่วนไอโซโทปลูกต่อไอโซโทปแม่)"
+        "Radiometric Age (Daughter/Parent Ratio)": "อายุจากการสลายกัมมันตรังสี (อัตราส่วนไอโซโทปลูกต่อไอโซโทปแม่)",
+        "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "มุม γ ต้องป้อนเป็นเรเดียน และต้องเป็นมุมตรงข้ามด้าน c คือมุมระหว่างด้าน a และ b เมื่อ γ เป็นมุมฉาก สูตรจะลดรูปเป็น √(a² + b²)",
+        "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "ความสูงของฝา h วัดจากระนาบที่ตัดถึงยอดของฝา และต้องไม่เกินเส้นผ่านศูนย์กลางทรงกลม 2r (h เท่ากับ 2r จะได้ทรงกลมทั้งลูก)",
+        "The numbers up to 1000 have about 7.06 divisors on average.": "จำนวนตั้งแต่ 1 ถึง 1000 มีตัวหารเฉลี่ยประมาณ 7.06 ตัว",
+        "At x = 100,000 the estimate is off by only about 0.0003.": "ที่ x = 100,000 ค่าประมาณคลาดเคลื่อนเพียงประมาณ 0.0003",
+        "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "นี่เป็นการประมาณที่ใช้ได้เมื่อ n น้อยกว่า N มาก โดยให้ค่าสูงกว่าค่าแม่นตรงเล็กน้อยสำหรับกลุ่มขนาดเล็ก และให้ค่าต่ำกว่าเมื่อมีคนเกินประมาณ √(3N) คน สมมติว่าวันเกิดมีการแจกแจงเอกรูปและเป็นอิสระตลอด N วัน",
+        "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "แปลงคะแนน z เป็นคะแนน T (ค่าเฉลี่ย 50, SD 10) ซึ่งพบบ่อยในรายงานทางจิตวิทยา"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

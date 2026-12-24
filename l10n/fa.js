@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ برای بینی 0.052 و برای لگن 0.214 است.",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "سه ضریب قابل تنظیم‌اند؛ هیچ مجموعهٔ واحد و فیزیکی درستی وجود ندارد. نور خالص عکس مجذوری فقط از kq استفاده می‌کند، پس جملهٔ ثابت عمدتاً از بیش از 1 شدن مقدار در فاصلهٔ کوتاه جلوگیری می‌کند.",
     "Thin-Film Destructive Thickness (min)": "ضخامت لایهٔ نازک برای تداخل ویرانگر (کمینه)",
-    "Radiometric Age (Daughter/Parent Ratio)": "سن رادیومتری (نسبت ایزوتوپ دختر به مادر)"
+    "Radiometric Age (Daughter/Parent Ratio)": "سن رادیومتری (نسبت ایزوتوپ دختر به مادر)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "زاویهٔ γ باید برحسب رادیان وارد شود و باید زاویهٔ روبه‌روی ضلع c، یعنی بین ضلع‌های a و b، باشد. وقتی γ قائمه باشد فرمول به √(a² + b²) تبدیل می‌شود.",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "ارتفاع عرقچین h از صفحهٔ برش تا بالای عرقچین اندازه‌گیری می‌شود و نباید از قطر کره یعنی 2r بیشتر شود (h برابر 2r کل کره را می‌دهد).",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "اعداد تا 1000 به‌طور میانگین حدود 7.06 مقسوم‌علیه دارند.",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "در x = 100,000 خطای برآورد فقط حدود 0.0003 است.",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "این تقریبی است که وقتی n بسیار کوچک‌تر از N است معتبر است؛ مقدار دقیق را برای گروه‌های کوچک اندکی بیش از واقع و برای بیش از حدود √(3N) نفر کمتر از واقع برآورد می‌کند. تولدها به‌طور یکنواخت و مستقل در N روز توزیع شده فرض می‌شوند.",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "یک نمره z را به نمره T (میانگین 50، انحراف معیار 10) تبدیل می‌کند؛ رایج در گزارش‌های روان‌شناختی."
 },
 "nplurals=2; plural=(n > 1);");

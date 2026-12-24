@@ -7,7 +7,13 @@
 {"name": "Object Keypoint Similarity (One Keypoint)", "field": "notes", "text": "κ is 0.052 for the nose and 0.214 for hips."},
 {"name": "Light Attenuation (Quadratic)", "field": "notes", "text": "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range."},
 {"name": "Thin-Film Destructive Thickness (min)", "field": "name", "text": "Thin-Film Destructive Thickness (min)"},
-{"name": "Radiometric Age (Daughter/Parent Ratio)", "field": "name", "text": "Radiometric Age (Daughter/Parent Ratio)"}
+{"name": "Radiometric Age (Daughter/Parent Ratio)", "field": "name", "text": "Radiometric Age (Daughter/Parent Ratio)"},
+{"name": "Law of cosines (side c)", "field": "notes", "text": "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²)."},
+{"name": "Spherical cap volume", "field": "notes", "text": "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere)."},
+{"name": "Average Order of τ(n)", "field": "notes", "text": "The numbers up to 1000 have about 7.06 divisors on average."},
+{"name": "Meissel–Mertens Constant Estimate", "field": "notes", "text": "At x = 100,000 the estimate is off by only about 0.0003."},
+{"name": "Birthday Problem Approximation", "field": "notes", "text": "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days."},
+{"name": "T-Score from z-Score", "field": "description", "text": "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports."}
 ],
 "units": [
 {"name": "Decibel level", "want": "dB"},

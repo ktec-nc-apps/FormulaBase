@@ -25289,7 +25289,13 @@
         "κ is 0.052 for the nose and 0.214 for hips.": "κ تساوي 0.052 للأنف و0.214 للوركين.",
         "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "المعاملات الثلاثة قابلة للضبط؛ ولا توجد مجموعة واحدة صحيحة فيزيائيًا. يستخدم الضوء وفق قانون التربيع العكسي البحت kq فقط، لذا فإن الحد الثابت يمنع القيمة أساسًا من تجاوز 1 على المسافات القصيرة.",
         "Thin-Film Destructive Thickness (min)": "سماكة الغشاء الرقيق للتداخل الهدّام (الحد الأدنى)",
-        "Radiometric Age (Daughter/Parent Ratio)": "العمر الإشعاعي (نسبة النظير الوليد إلى النظير الأم)"
+        "Radiometric Age (Daughter/Parent Ratio)": "العمر الإشعاعي (نسبة النظير الوليد إلى النظير الأم)",
+        "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "يجب إدخال الزاوية γ بالراديان، ويجب أن تكون الزاوية المقابلة للضلع c، أي الواقعة بين الضلعين a وb. وعندما تكون γ زاوية قائمة تؤول الصيغة إلى √(a² + b²).",
+        "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "يتم قياس ارتفاع الغطاء h من مستوى القطع إلى أعلى الغطاء ويجب ألا يتجاوز قطر الكرة 2r (h يساوي 2r يعطي الكرة بأكملها).",
+        "The numbers up to 1000 have about 7.06 divisors on average.": "يكون للأعداد حتى 1000 في المتوسط نحو 7.06 قواسم.",
+        "At x = 100,000 the estimate is off by only about 0.0003.": "عند x = 100,000 لا ينحرف التقدير إلا بنحو 0.0003.",
+        "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "وهذا تقريب صالح عندما تكون n أصغر بكثير من N؛ إنه يبالغ قليلاً في تقدير القيمة الدقيقة للمجموعات الصغيرة، ويقلّل من تقديرها عندما يتجاوز عدد الأشخاص نحو √(3N). يُفترض أن أعياد الميلاد موزعة بشكل موحد ومستقل على N من الأيام.",
+        "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "يحوّل الدرجة z إلى الدرجة T (المتوسط 50، والانحراف المعياري 10)، الشائعة في التقارير النفسية."
     },
     "pluralForm": "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);"
 }

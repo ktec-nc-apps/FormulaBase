@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ vaut 0,052 pour le nez et 0,214 pour les hanches.",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "Les trois coefficients sont réglables ; il n'existe pas d'ensemble unique physiquement correct. Une lumière en carré inverse pur n'utilise que kq ; le terme constant sert donc surtout à empêcher la valeur de dépasser 1 à courte distance.",
     "Thin-Film Destructive Thickness (min)": "Épaisseur minimale d'une couche mince (interférence destructive)",
-    "Radiometric Age (Daughter/Parent Ratio)": "Âge radiométrique (rapport fils/père)"
+    "Radiometric Age (Daughter/Parent Ratio)": "Âge radiométrique (rapport fils/père)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "L'angle γ doit être saisi en radians et doit être l'angle opposé au côté c, c'est-à-dire entre les côtés a et b. Lorsque γ est un angle droit, la formule se réduit à √(a² + b²).",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "La hauteur de la calotte h est mesurée du plan de coupe jusqu'au sommet de la calotte et ne doit pas dépasser le diamètre de la sphère 2r (h égal à 2r donne la sphère entière).",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "Les nombres jusqu'à 1000 ont en moyenne environ 7,06 diviseurs.",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "Pour x = 100 000, l'erreur de l'estimation n'est que d'environ 0,0003.",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "Il s'agit d'une approximation valable lorsque n est très inférieur à N ; elle surestime légèrement la valeur exacte pour les petits groupes et la sous-estime au-delà d'environ √(3N) personnes. Les anniversaires sont supposés répartis uniformément et indépendamment sur N jours.",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "Convertit un score z en score T (moyenne 50, écart type 10), courant dans les comptes rendus psychologiques."
 },
 "nplurals=2; plural=(n > 1);");

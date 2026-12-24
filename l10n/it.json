@@ -25289,7 +25289,13 @@
         "κ is 0.052 for the nose and 0.214 for hips.": "κ vale 0,052 per il naso e 0,214 per i fianchi.",
         "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "I tre coefficienti sono sintonizzabili; non esiste un unico set fisicamente corretto. La luce pura con quadrato inverso utilizza solo kq, quindi il termine costante impedisce principalmente al valore di superare 1 a breve distanza.",
         "Thin-Film Destructive Thickness (min)": "Spessore minimo del film sottile (interferenza distruttiva)",
-        "Radiometric Age (Daughter/Parent Ratio)": "Età radiometrica (rapporto figlio/padre)"
+        "Radiometric Age (Daughter/Parent Ratio)": "Età radiometrica (rapporto figlio/padre)",
+        "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "L'angolo γ deve essere inserito in radianti e deve essere l'angolo opposto al lato c, cioè compreso tra i lati a e b. Quando γ è un angolo retto la formula si riduce a √(a² + b²).",
+        "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "L'altezza della calotta h è misurata dal piano di taglio alla sommità della calotta e non deve superare il diametro della sfera 2r (h uguale a 2r dà l'intera sfera).",
+        "The numbers up to 1000 have about 7.06 divisors on average.": "I numeri fino a 1000 hanno in media circa 7,06 divisori.",
+        "At x = 100,000 the estimate is off by only about 0.0003.": "Per x = 100.000 l'errore della stima è solo di circa 0,0003.",
+        "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "Questa è un'approssimazione valida quando n è molto minore di N; sovrastima leggermente il valore esatto per gruppi piccoli e lo sottostima oltre circa √(3N) persone. Si presuppone che i compleanni siano distribuiti uniformemente e indipendentemente su N giorni.",
+        "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "Converte un punteggio z in un punteggio T (media 50, DS 10), comune nei referti psicologici."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

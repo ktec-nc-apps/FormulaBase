@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "鼻子的 κ 为 0.052，髋部为 0.214。",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "这三个系数可调，并不存在唯一的物理正确值。纯粹的平方反比光照只使用 kq 项，因此常数项主要用于防止近距离时数值超过 1。",
     "Thin-Film Destructive Thickness (min)": "薄膜相消干涉厚度（最小值）",
-    "Radiometric Age (Daughter/Parent Ratio)": "放射性同位素年龄（子体/母体比值）"
+    "Radiometric Age (Daughter/Parent Ratio)": "放射性同位素年龄（子体/母体比值）",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "角度 γ 必须以弧度输入，且必须是 c 边所对的角，即 a 边和 b 边之间的夹角。当 γ 为直角时，该公式退化为 √(a² + b²)。",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "球冠高度 h 是从切割平面到球冠顶端的距离，该值不应超过球体直径 2r（当 h 等于 2r 时即为整个球体）。",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "1000 以内的数平均约有 7.06 个约数。",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "当 x = 100,000 时，估计值的误差仅约 0.0003。",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "这是一种近似方法，仅在 n 远小于 N 时有效；人数较少时，该近似会略微高估精确值，人数超过约 √(3N) 后则会低估。假设生日在 N 天内均匀且独立分布。",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "将 z 分数换算为 T 分数（均值 50，标准差 10），常用于心理测验报告。"
 },
 "nplurals=1; plural=0;");

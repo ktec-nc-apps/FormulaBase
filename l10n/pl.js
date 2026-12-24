@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ wynosi 0.052 dla nosa i 0.214 dla bioder.",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "Trzy współczynniki są regulowane; nie ma jednego fizycznie poprawnego zestawu. Światło zgodne z prawem odwrotności kwadratu używa tylko kq, więc człon stały głównie zapobiega przekroczeniu 1 przy małej odległości.",
     "Thin-Film Destructive Thickness (min)": "Grubość cienkiej warstwy dla wygaszenia (min.)",
-    "Radiometric Age (Daughter/Parent Ratio)": "Wiek radiometryczny (stosunek nuklidu potomnego do macierzystego)"
+    "Radiometric Age (Daughter/Parent Ratio)": "Wiek radiometryczny (stosunek nuklidu potomnego do macierzystego)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "Kąt γ trzeba wpisać w radianach i musi to być kąt leżący naprzeciw boku c, czyli między bokami a i b. Gdy γ jest kątem prostym, wzór sprowadza się do √(a² + b²).",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "Wysokość czaszy h mierzy się od płaszczyzny cięcia do szczytu czaszy i nie może przekraczać średnicy kuli 2r (h równe 2r daje całą kulę).",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "Liczby do 1000 mają średnio około 7.06 dzielnika.",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "Dla x = 100 000 błąd oszacowania wynosi tylko około 0.0003.",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "Jest to przybliżenie ważne, gdy n jest znacznie mniejsze od N; dla małych grup nieznacznie zawyża wartość dokładną, a powyżej około √(3N) osób ją zaniża. Zakłada się, że urodziny są rozłożone równomiernie i niezależnie na N dni.",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "Przelicza wynik z na wynik T (średnia 50, SD 10), często stosowany w raportach psychologicznych."
 },
 "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);");

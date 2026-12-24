@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ je 0.052 pro nos a 0.214 pro kyčle.",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "Tři koeficienty jsou nastavitelné; neexistuje jediná fyzikálně správná sada. Čistě kvadratický útlum podle zákona převrácených čtverců používá jen kq, konstantní člen tedy hlavně brání tomu, aby hodnota na krátkou vzdálenost přesáhla 1.",
     "Thin-Film Destructive Thickness (min)": "Tloušťka tenké vrstvy pro destruktivní interferenci (min.)",
-    "Radiometric Age (Daughter/Parent Ratio)": "Radiometrické stáří (poměr dceřiného a mateřského nuklidu)"
+    "Radiometric Age (Daughter/Parent Ratio)": "Radiometrické stáří (poměr dceřiného a mateřského nuklidu)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "Úhel γ je nutné zadat v radiánech a musí to být úhel proti straně c, tedy mezi stranami a a b. Je-li γ pravý úhel, vzorec přejde na √(a² + b²).",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "Výška úseče h se měří od řezné roviny k vrcholu úseče a nesmí překročit průměr koule 2r (h rovné 2r dává celou kouli).",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "Čísla do 1000 mají v průměru asi 7.06 dělitele.",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "Při x = 100 000 je chyba odhadu jen asi 0.0003.",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "Jde o aproximaci platnou, je-li n mnohem menší než N; přesnou hodnotu u malých skupin mírně nadhodnocuje a při více než přibližně √(3N) osobách ji podhodnocuje. Předpokládá se rovnoměrné a nezávislé rozložení narozenin na N dnů.",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "Převede z-skóre na T-skóre (průměr 50, SD 10), běžné v psychologických zprávách."
 },
 "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;");

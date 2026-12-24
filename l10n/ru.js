@@ -25290,6 +25290,12 @@ OC.L10N.register(
     "κ is 0.052 for the nose and 0.214 for hips.": "κ равно 0,052 для носа и 0,214 для бёдер.",
     "The three coefficients are tunable; there is no single physically correct set. Pure inverse-square light uses only kq, so the constant term mainly prevents the value from exceeding 1 at short range.": "Три коэффициента являются настраиваемыми; не существует единого физически правильного набора. В чистом обратно-квадратичном свете используется только kq, поэтому постоянный член в основном предотвращает превышение значения 1 на коротких дистанциях.",
     "Thin-Film Destructive Thickness (min)": "Минимальная толщина тонкой пленки для деструктивной интерференции",
-    "Radiometric Age (Daughter/Parent Ratio)": "Радиометрический возраст (отношение дочернего нуклида к материнскому)"
+    "Radiometric Age (Daughter/Parent Ratio)": "Радиометрический возраст (отношение дочернего нуклида к материнскому)",
+    "The angle γ must be entered in radians and must be the angle opposite side c, that is between sides a and b. When γ is a right angle the formula reduces to √(a² + b²).": "Угол γ должен быть введен в радианах и должен быть углом, противоположным стороне c, то есть между сторонами a и b. Когда γ — прямой угол, формула сводится к √(a² + b²).",
+    "The cap height h is measured from the cutting plane to the top of the cap and must not exceed the sphere diameter 2r (h equal to 2r gives the whole sphere).": "Высота сегмента h измеряется от секущей плоскости до вершины сегмента и не должна превышать диаметр сферы 2r (h, равное 2r, даёт весь шар).",
+    "The numbers up to 1000 have about 7.06 divisors on average.": "Числа до 1000 имеют в среднем около 7,06 делителя.",
+    "At x = 100,000 the estimate is off by only about 0.0003.": "При x = 100 000 погрешность оценки составляет лишь около 0,0003.",
+    "This is an approximation valid when n is much smaller than N; it slightly overestimates the exact value for small groups and underestimates it beyond about √(3N) people. Birthdays are assumed uniformly and independently distributed over N days.": "Это приближение справедливо, когда n намного меньше N; оно немного завышает точное значение для малых групп и занижает его, когда людей больше примерно √(3N). Дни рождения предполагаются равномерно и независимо распределенными по N дням.",
+    "Converts a z-score to a T-score (mean 50, SD 10), common in psychological reports.": "Переводит z-оценку в T-балл (среднее 50, СО 10), распространённый в психологических заключениях."
 },
 "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);");
