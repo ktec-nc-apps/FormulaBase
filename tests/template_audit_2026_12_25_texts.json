@@ -50,7 +50,15 @@
 {"name": "Recombination Frequency (from Offspring Counts)", "field": "description", "text": "Estimates the recombination frequency between two linked genes from a test-cross offspring count, expressed as the percentage of recombinant offspring among the total. This value is used to construct genetic linkage maps, where 1% recombination frequency corresponds to 1 map unit (centimorgan)."},
 {"name": "Twin Study Heritability (Falconer's Formula)", "input": "rMZ", "text": "Monozygotic twin correlation"},
 {"name": "Twin Study Heritability (Falconer's Formula)", "input": "rDZ", "text": "Dizygotic twin correlation"},
-{"name": "Twin Study Heritability (Falconer's Formula)", "field": "description", "text": "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance."}
+{"name": "Twin Study Heritability (Falconer's Formula)", "field": "description", "text": "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance."},
+{"name": "Prevalence Threshold", "field": "notes", "text": "False positives outnumber true positives only below a prevalence of FPR/(TPR + FPR)."},
+{"name": "Weighted-Average F1", "field": "notes", "text": "Large classes count more, as in micro averaging."},
+{"name": "Information Gain of a Split", "field": "description", "text": "Gives the drop in entropy from splitting a node into two children, the criterion of ID3 (Quinlan)."},
+{"name": "IPv6 Subnets from Prefix Delta", "input": "site", "text": "Subnet prefix"},
+{"name": "IPv6 Subnets from Prefix Delta", "field": "description", "text": "Computes how many IPv6 subnets a site can carve out, equal to 2 raised to the difference between the subnet prefix and the allocation prefix. Each extra bit of prefix length doubles the number of available subnets."},
+{"name": "IPv6 Subnets from Prefix Delta", "field": "notes", "text": "The subnet prefix must be numerically larger than the allocation prefix for a positive count. With a /48 allocation and /64 subnets this yields 65536 subnets."},
+{"name": "Nyquist Sampling Rate", "field": "description", "text": "Gives the minimum sampling rate for a signal as twice its maximum frequency, the Nyquist rate. Sampling above this rate lets the original signal be reconstructed without aliasing."},
+{"name": "Conditional Entropy", "field": "notes", "text": "Requires Hxy to be at least Hy, since a conditional entropy cannot be negative. Both entropies must use the same log base; here they are in bits (log base 2)."}
 ],
 "units": [
 {"name": "Decibel level", "want": "dB"},

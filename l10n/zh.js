@@ -25332,6 +25332,14 @@ OC.L10N.register(
     "Estimates the recombination frequency between two linked genes from a test-cross offspring count, expressed as the percentage of recombinant offspring among the total. This value is used to construct genetic linkage maps, where 1% recombination frequency corresponds to 1 map unit (centimorgan).": "根据测交子代的计数，估算两个连锁基因间的重组频率，以重组型子代占总数的百分比表示。该值用于构建遗传连锁图谱，其中 1% 的重组频率对应 1 个图距单位（厘摩）。",
     "Monozygotic twin correlation": "同卵双胞胎相关系数",
     "Dizygotic twin correlation": "异卵双胞胎相关系数",
-    "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance.": "利用法尔科纳公式——将同卵双胞胎（MZ）与异卵双胞胎（DZ）的性状相关系数之差乘以 2——估算某性状的广义遗传力（H²）。由于同卵双胞胎共享约 100% 的基因，而异卵双胞胎平均共享约 50%，将差值加倍可分离出遗传因素对性状方差的贡献。"
+    "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance.": "利用法尔科纳公式——将同卵双胞胎（MZ）与异卵双胞胎（DZ）的性状相关系数之差乘以 2——估算某性状的广义遗传力（H²）。由于同卵双胞胎共享约 100% 的基因，而异卵双胞胎平均共享约 50%，将差值加倍可分离出遗传因素对性状方差的贡献。",
+    "False positives outnumber true positives only below a prevalence of FPR/(TPR + FPR).": "只有当患病率低于 FPR/(TPR + FPR) 时，假阳性才会多于真阳性。",
+    "Large classes count more, as in micro averaging.": "与微平均一样，大类别所占的权重更大。",
+    "Gives the drop in entropy from splitting a node into two children, the criterion of ID3 (Quinlan).": "求将节点分裂为两个子节点后熵的下降量，即 ID3 的准则（Quinlan）。",
+    "Subnet prefix": "子网前缀",
+    "Computes how many IPv6 subnets a site can carve out, equal to 2 raised to the difference between the subnet prefix and the allocation prefix. Each extra bit of prefix length doubles the number of available subnets.": "以 2 的（子网前缀与分配前缀之差）次方，计算一个站点可划分出的 IPv6 子网数量。前缀长度每增加一位，可用子网数就翻一倍。",
+    "The subnet prefix must be numerically larger than the allocation prefix for a positive count. With a /48 allocation and /64 subnets this yields 65536 subnets.": "子网前缀在数值上必须大于分配前缀，结果才为正数。以 /48 分配和 /64 子网为例，可得到 65536 个子网。",
+    "Gives the minimum sampling rate for a signal as twice its maximum frequency, the Nyquist rate. Sampling above this rate lets the original signal be reconstructed without aliasing.": "给出信号的最小采样率，即其最高频率的两倍，也称奈奎斯特采样率。以高于该值的速率采样，可在不发生混叠的情况下重建原始信号。",
+    "Requires Hxy to be at least Hy, since a conditional entropy cannot be negative. Both entropies must use the same log base; here they are in bits (log base 2).": "要求 Hxy 不小于 Hy，因为条件熵不可能为负。两个熵值必须采用相同的对数底；此处以比特（以 2 为底）计。"
 },
 "nplurals=1; plural=0;");

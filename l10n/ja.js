@@ -25332,6 +25332,14 @@ OC.L10N.register(
     "Estimates the recombination frequency between two linked genes from a test-cross offspring count, expressed as the percentage of recombinant offspring among the total. This value is used to construct genetic linkage maps, where 1% recombination frequency corresponds to 1 map unit (centimorgan).": "検定交雑の子の表現型数から、連鎖している2遺伝子間の組換え価を算出します。全個体数に対する組換え型個体の割合（%）で表され、遺伝地図の作成に用いられます（組換え価1%＝地図距離1センチモルガン）。",
     "Monozygotic twin correlation": "一卵性双生児の相関",
     "Dizygotic twin correlation": "二卵性双生児の相関",
-    "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance.": "一卵性双生児（MZ）と二卵性双生児（DZ）の形質の相関の差を2倍することで、形質の広義の遺伝率（H²）を推定するファルコナーの式です。MZ双生児は遺伝子をほぼ100%共有し、DZ双生児は平均50%しか共有しないため、相関の差を2倍することで遺伝的要因の寄与を抽出します。"
+    "Estimates the broad-sense heritability (H²) of a trait using Falconer's formula, which doubles the difference in trait correlation between monozygotic (MZ) and dizygotic (DZ) twins. Because MZ twins share ~100% of their genes and DZ twins share ~50% on average, doubling the gap isolates the genetic contribution to trait variance.": "一卵性双生児（MZ）と二卵性双生児（DZ）の形質の相関の差を2倍することで、形質の広義の遺伝率（H²）を推定するファルコナーの式です。MZ双生児は遺伝子をほぼ100%共有し、DZ双生児は平均50%しか共有しないため、相関の差を2倍することで遺伝的要因の寄与を抽出します。",
+    "False positives outnumber true positives only below a prevalence of FPR/(TPR + FPR).": "偽陽性が真陽性より多くなるのは、有病率が FPR/(TPR + FPR) を下回るときだけです。",
+    "Large classes count more, as in micro averaging.": "マイクロ平均と同じように、件数の多いクラスほど重く数えます。",
+    "Gives the drop in entropy from splitting a node into two children, the criterion of ID3 (Quinlan).": "ノードを 2 つの子に分けたときのエントロピーの減少を求めます。ID3（キンラン）の基準です。",
+    "Subnet prefix": "サブネットプレフィックス",
+    "Computes how many IPv6 subnets a site can carve out, equal to 2 raised to the difference between the subnet prefix and the allocation prefix. Each extra bit of prefix length doubles the number of available subnets.": "サイトが切り出せるIPv6サブネット数を、サブネットプレフィックスと割り当てプレフィックスの差を指数とする2のべき乗として計算します。プレフィックス長が1ビット増えるごとに利用可能なサブネット数が倍になります。",
+    "The subnet prefix must be numerically larger than the allocation prefix for a positive count. With a /48 allocation and /64 subnets this yields 65536 subnets.": "正の数になるにはサブネットプレフィックスが割り当てプレフィックスより数値的に大きい必要があります。/48の割り当てと/64のサブネットでは65536個になります。",
+    "Gives the minimum sampling rate for a signal as twice its maximum frequency, the Nyquist rate. Sampling above this rate lets the original signal be reconstructed without aliasing.": "信号の最小サンプリング周波数を、その最大周波数の2倍（ナイキストレート）で求めます。この周波数より高い周波数でサンプリングすれば、折り返し歪みなく元信号を復元できます。",
+    "Requires Hxy to be at least Hy, since a conditional entropy cannot be negative. Both entropies must use the same log base; here they are in bits (log base 2).": "条件付きエントロピーは負にならないため、HxyはHy以上である必要があります。両エントロピーは同じ対数の底を用いる必要があり、ここではビット単位（底が 2 の対数）です。"
 },
 "nplurals=1; plural=0;");
