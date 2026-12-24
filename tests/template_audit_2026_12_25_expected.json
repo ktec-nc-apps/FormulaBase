@@ -277,6 +277,7 @@
 {"group": "air", "name": "Vapor Density (Relative to Air)", "values": {"molar_mass": "28.9"}, "want": 0.9977639635866637, "tol": 0.0005},
 {"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": 20}, "want": 71.30798479087453, "tol": 1e-09},
 {"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": "9.1"}, "want": 51.0, "tol": 1e-09},
-{"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": "35.4"}, "want": 100.0, "tol": 1e-09}
+{"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": "35.4"}, "want": 100.0, "tol": 1e-09},
+{"group": "oks", "name": "Object Keypoint Similarity (One Keypoint)", "values": {}, "want": 0.9304342842557178, "tol": 1e-09}
 ],
 "rules": []}
