@@ -55,5 +55,10 @@ for (const c of texts.texts) {
   });
 }
 for (const t of Object.values(index)) if (!all[t.name] || all[t.name].expression !== t.expression) check(t.name + ': index.json', false, 'not the same as in its category file');
+// a control character is a lost punctuation mark
+for (const g of langs) l10n[g].forEach((d, i) => {
+  const bad = Object.keys(d).filter((k) => /[\x00-\x08\x0b-\x1f]/.test(d[k]));
+  check(`no control characters in ${g}.${i ? 'js' : 'json'}`, bad.length === 0, bad.length + ' texts');
+});
 console.log(passed + ' passed' + (failed ? ', ' + failed + ' FAILED' : ', ALL PASS'));
 process.exit(failed ? 1 : 0);
