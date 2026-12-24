@@ -298,6 +298,14 @@
 {"group": "f1", "name": "F-beta Score", "values": {"prec": 0, "rec": 0}, "want": 0.0, "tol": 1e-09},
 {"group": "f1", "name": "F-beta Score", "values": {"prec": "0.8", "rec": "0.6", "beta": 2}, "want": 0.631578947368421, "tol": 1e-09},
 {"group": "f1", "name": "Macro-Averaged F1", "values": {"pr": "0.9, 0, 0.75", "rc": "0.8, 0, 0.5"}, "want": 0.4823529411764706, "tol": 1e-09},
-{"group": "f1", "name": "Weighted-Average F1", "values": {"pr": "0.9, 0, 0.75", "rc": "0.8, 0, 0.5", "sup": "112, 50, 30"}, "want": 0.5878676470588236, "tol": 1e-09}
+{"group": "f1", "name": "Weighted-Average F1", "values": {"pr": "0.9, 0, 0.75", "rc": "0.8, 0, 0.5", "sup": "112, 50, 30"}, "want": 0.5878676470588236, "tol": 1e-09},
+{"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 1}, "want": 1.0, "tol": 1e-08},
+{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 1}, "want": 18.197537192638155, "tol": 1e-08},
+{"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 2}, "want": 0.7253469278329726, "tol": 1e-08},
+{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 2}, "want": 25.08804613952752, "tol": 1e-08},
+{"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 12}, "want": 0.15776898982320378, "tol": 1e-08},
+{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 12}, "want": 115.34292773903381, "tol": 1e-08},
+{"group": "xi", "name": "Average Logarithmic Energy Loss per Collision (ξ)", "values": {"a": 238}, "want": 0.008379871802859054, "tol": 1e-08},
+{"group": "xi", "name": "Collisions to Thermalise a Neutron", "values": {"a": 238}, "want": 2171.5770384971165, "tol": 1e-08}
 ],
 "rules": []}
