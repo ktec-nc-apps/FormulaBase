@@ -2,6 +2,22 @@
 
 All notable changes to FormulaBase.
 
+## 0.10.6 — 2026-12-25
+
+Fixes to templates that gave wrong results. Please update. (誤った結果を出していたテンプレートを直しました。更新してください。)
+
+### Fixed
+- All 5,671 templates have now been read through once. 145 more were corrected: 85 in what they show, 58 in their texts, and 2 that had no result. (全 5,671 件のテンプレートを一通り確かめました。新たに 145 件を直しました。結果や表示が変わるもの 85 件、文章だけのもの 58 件、値が出なかったもの 2 件です。)
+- Ground speed in a cross wind (it came out faster than the airspeed), distances and courses across the 180° meridian (they went round the wrong way), kappa in object keypoint similarity (half of its definition), top-k sampling with equal probabilities, the time to generate a text (the first token was counted twice), barometric altitude and vapor density. (真横から風を受けるときの対地速度（対気速度より速くなっていた）、日付変更線をまたぐ距離と方位（地球を逆に回っていた）、キーポイント類似度の κ（定義の半分だった）、同じ確率があるときのトップ k、生成時間（最初の 1 個を二重に数えていた）、気圧高度、蒸気密度。)
+- Numbers of tiles, posts, samples and the like no longer come out one too high when the division is exact. (タイルの枚数、支柱の本数、標本数などが、ちょうど割り切れるときに 1 つ多くなる誤りを直しました。)
+- Tests on whole numbers above a million say "no" only when that is the answer; where it cannot be worked out there is no result. The number of digits, powers of two and three prime tests are right at the edges too. (100 万を超える整数の判定で、計算しきれないときに「いいえ」と答えないようにしました。桁数、2 のべき乗、素数の判定 3 件は、境目の値でも正しく答えます。)
+- p-values below 1e-16 are no longer 0. (1e-16 より小さい p 値が 0 にならないようにしました。)
+- A result instead of "—" for parallel vectors, total reflection, the centre of a diffraction pattern, F-scores of 0, entropy at 0 and 1, and neutrons slowed by hydrogen. (平行なベクトルの角、全反射、回折の中心、0 の F 値、確率 0 と 1 のエントロピー、水素による中性子の減速で、「—」ではなく値が出ます。)
+- Examples whose values contradicted each other or their own note, and six that lost their value to the number of decimals. (例の値どうし、または例と注記が矛盾していたもの、小数の桁が足りず例の値が読めなかった 6 件を直しました。)
+- French: 182 texts of the templates have their punctuation marks back. (フランス語：182 件の文章で消えていた記号を戻しました。)
+
+Formulas you have already added are your own copies: add them again from the templates to get the corrections. (すでに追加した式はコピーです。修正を反映するには、テンプレートから追加し直してください。)
+
 ## 0.10.5 — 2026-12-23
 
 Fixes to wrong results. Please update. (誤った結果を直しました。更新してください。)
