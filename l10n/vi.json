@@ -25282,7 +25282,8 @@
         "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Thoải hơn một chút so với \"góc nghiêng = vĩ độ\". Ở vĩ độ cao, nơi trời thường nhiều mây, góc nghiêng tốt nhất nhỏ hơn giá trị này.",
         "The integral could not be calculated accurately enough. It may not converge.": "Không thể tính tích phân đủ chính xác. Có thể tích phân này không hội tụ.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Công thức này đã được thay đổi ở nơi khác trong khi bạn đang chỉnh sửa, nên các thay đổi của bạn chưa được lưu. Hãy sao chép những gì bạn cần, đóng cửa sổ này rồi mở lại công thức.",
-        "Calculating…": "Đang tính…"
+        "Calculating…": "Đang tính…",
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta là góc giữa hướng gió và đường bay dự định tính bằng radian (0 = gió ngược hoàn toàn). Công thức chỉ cho độ lớn; hướng mũi cần thiết (góc hiệu chỉnh gió) phải tìm riêng."
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

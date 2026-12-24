@@ -25282,7 +25282,8 @@
         "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "O něco plošší než „sklon = zeměpisná šířka“. Ve vysokých zeměpisných šířkách s častou oblačností je nejlepší sklon menší.",
         "The integral could not be calculated accurately enough. It may not converge.": "Integrál se nepodařilo spočítat dostatečně přesně. Je možné, že nekonverguje.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Tento vzorec byl během vašich úprav změněn jinde, proto vaše změny nebyly uloženy. Zkopírujte si, co potřebujete, zavřete toto okno a vzorec znovu otevřete.",
-        "Calculating…": "Počítá se…"
+        "Calculating…": "Počítá se…",
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta je úhel mezi větrem a zamýšlenou tratí v radiánech (0 = čistý protivítr). Udává jen velikost; potřebný kurz (úhel opravy na vítr) je třeba určit zvlášť."
     },
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 }

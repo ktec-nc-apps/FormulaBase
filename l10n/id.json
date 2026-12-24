@@ -25282,7 +25282,8 @@
         "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Sedikit lebih landai daripada \"kemiringan = lintang\". Di lintang tinggi yang sering berawan, kemiringan terbaik lebih kecil dari ini.",
         "The integral could not be calculated accurately enough. It may not converge.": "Integral tidak dapat dihitung dengan cukup akurat. Mungkin integral ini tidak konvergen.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Rumus ini diubah di tempat lain saat Anda menyuntingnya, sehingga perubahan Anda tidak disimpan. Salin yang Anda perlukan, lalu tutup jendela ini dan buka kembali rumusnya.",
-        "Calculating…": "Menghitung…"
+        "Calculating…": "Menghitung…",
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta adalah sudut antara arah angin dan lintasan yang dimaksud dalam radian (0 = angin haluan murni). Ini hanya menghasilkan besarnya; arah haluan yang diperlukan (sudut koreksi angin) harus dicari terpisah."
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

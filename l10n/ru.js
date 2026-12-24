@@ -25283,6 +25283,7 @@ OC.L10N.register(
     "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Чуть более пологий, чем «наклон = широта». В высоких широтах с частой облачностью лучший наклон меньше.",
     "The integral could not be calculated accurately enough. It may not converge.": "Не удалось вычислить интеграл с достаточной точностью. Возможно, он не сходится.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Пока вы редактировали эту формулу, она была изменена в другом месте, поэтому ваши изменения не сохранены. Скопируйте нужное, закройте это окно и откройте формулу заново.",
-    "Calculating…": "Вычисление…"
+    "Calculating…": "Вычисление…",
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta — угол между ветром и заданной линией пути в радианах (0 — строго встречный ветер). Формула даёт только величину; необходимый курс (угол поправки на ветер) нужно определять отдельно."
 },
 "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);");

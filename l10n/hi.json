@@ -25282,7 +25282,8 @@
         "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "\"झुकाव = अक्षांश\" से थोड़ा अधिक समतल। अक्सर बादल वाले उच्च अक्षांशों पर सर्वोत्तम झुकाव इससे कम होता है।",
         "The integral could not be calculated accurately enough. It may not converge.": "समाकलन की पर्याप्त सटीकता से गणना नहीं हो सकी। संभव है कि यह अभिसरित न हो।",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "आपके संपादन के दौरान यह सूत्र कहीं और बदल दिया गया, इसलिए आपके बदलाव सहेजे नहीं गए। जो चाहिए उसे कॉपी करें, फिर यह विंडो बंद करके सूत्र दोबारा खोलें।",
-        "Calculating…": "गणना हो रही है…"
+        "Calculating…": "गणना हो रही है…",
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta पवन और इच्छित ट्रैक के बीच का कोण है, रेडियन में (0 = पूर्णतः हेडविंड)। इससे केवल परिमाण मिलता है; आवश्यक हेडिंग (पवन सुधार कोण) अलग से निकालनी होती है।"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

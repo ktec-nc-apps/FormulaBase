@@ -25283,6 +25283,7 @@ OC.L10N.register(
     "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Nieco mniejsze niż „nachylenie = szerokość geograficzna”. Na dużych szerokościach geograficznych z częstym zachmurzeniem najlepsze nachylenie jest mniejsze.",
     "The integral could not be calculated accurately enough. It may not converge.": "Nie udało się obliczyć całki z wystarczającą dokładnością. Możliwe, że nie jest zbieżna.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Ten wzór został zmieniony w innym miejscu podczas edycji, dlatego zmiany nie zostały zapisane. Skopiuj potrzebne treści, zamknij to okno i otwórz wzór ponownie.",
-    "Calculating…": "Obliczanie…"
+    "Calculating…": "Obliczanie…",
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta to kąt między wiatrem a zamierzoną drogą w radianach (0 = wiatr dokładnie czołowy). Podaje tylko wartość; wymagany kurs (kąt znoszenia) trzeba wyznaczyć osobno."
 },
 "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);");

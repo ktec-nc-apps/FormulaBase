@@ -25283,6 +25283,7 @@ OC.L10N.register(
     "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "أقل ميلًا بقليل من «الميل = خط العرض». في خطوط العرض العليا ذات السماء الغائمة غالبًا يكون الميل الأمثل أقل من ذلك.",
     "The integral could not be calculated accurately enough. It may not converge.": "تعذّر حساب التكامل بدقة كافية. قد يكون غير متقارب.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "تم تغيير هذه الصيغة في مكان آخر أثناء تحريرك لها، لذلك لم تُحفظ تغييراتك. انسخ ما تحتاج إليه، ثم أغلق هذه النافذة وافتح الصيغة من جديد.",
-    "Calculating…": "جارٍ الحساب…"
+    "Calculating…": "جارٍ الحساب…",
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta هي الزاوية بين الريح والمسار المقصود بالراديان (0 = ريح معاكسة تمامًا). وهذا يعطي المقدار فقط؛ أما الاتجاه المطلوب (زاوية تصحيح الريح) فيجب إيجاده على حدة."
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);");

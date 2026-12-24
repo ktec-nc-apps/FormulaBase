@@ -25283,6 +25283,7 @@ OC.L10N.register(
     "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Ligeiramente menos inclinada do que \"inclinação = latitude\". Em latitudes altas com céu frequentemente nublado, a melhor inclinação é menor.",
     "The integral could not be calculated accurately enough. It may not converge.": "Não foi possível calcular o integral com precisão suficiente. Pode não convergir.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Esta fórmula foi alterada noutro local enquanto a editava, por isso as suas alterações não foram guardadas. Copie o que precisar, feche esta janela e abra novamente a fórmula.",
-    "Calculating…": "A calcular…"
+    "Calculating…": "A calcular…",
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta é o ângulo entre o vento e a rota pretendida, em radianos (0 = vento exatamente de frente). Isto dá apenas a magnitude; o rumo necessário (ângulo de correção de vento), deve ser encontrado separadamente."
 },
 "nplurals=2; plural=(n != 1);");

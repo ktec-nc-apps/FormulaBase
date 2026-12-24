@@ -25282,7 +25282,8 @@
         "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "Дещо пологіший, ніж «нахил = широта». У високих широтах із частою хмарністю найкращий нахил менший.",
         "The integral could not be calculated accurately enough. It may not converge.": "Не вдалося обчислити інтеграл із достатньою точністю. Можливо, він не збігається.",
         "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "Поки ви редагували цю формулу, її змінили в іншому місці, тому ваші зміни не збережено. Скопіюйте потрібне, закрийте це вікно й відкрийте формулу знову.",
-        "Calculating…": "Обчислення…"
+        "Calculating…": "Обчислення…",
+        "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta — кут між вітром та заданою лінією шляху в радіанах (0 — строго зустрічний вітер). Дає лише модуль; потрібний курс (кут поправки на вітер) слід визначати окремо."
     },
     "pluralForm": "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);"
 }

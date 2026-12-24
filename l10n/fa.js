@@ -25283,6 +25283,7 @@ OC.L10N.register(
     "Slightly flatter than \"tilt = latitude\". At high latitudes with cloudy skies the best tilt is lower than this.": "اندکی کم‌شیب‌تر از «شیب = عرض جغرافیایی». در عرض‌های جغرافیایی بالا که آسمان اغلب ابری است، بهترین شیب کمتر از این است.",
     "The integral could not be calculated accurately enough. It may not converge.": "انتگرال با دقت کافی محاسبه نشد. ممکن است همگرا نباشد.",
     "This formula was changed elsewhere while you were editing it, so your changes were not saved. Copy anything you need, then close this window and open the formula again.": "این فرمول هنگام ویرایش شما در جای دیگری تغییر کرد، بنابراین تغییرات شما ذخیره نشد. آنچه را لازم دارید کپی کنید، سپس این پنجره را ببندید و فرمول را دوباره باز کنید.",
-    "Calculating…": "در حال محاسبه…"
+    "Calculating…": "در حال محاسبه…",
+    "theta is the angle between the wind and the intended track in radians (0 = pure headwind). This gives magnitude only; the required heading (wind correction angle) must be found separately.": "theta زاویهٔ بین باد و مسیر مورد نظر برحسب رادیان است (0 = باد کاملاً روبه‌رو). فقط اندازه را می‌دهد؛ سمت لازم (زاویهٔ تصحیح باد) باید جداگانه به دست آید."
 },
 "nplurals=2; plural=(n > 1);");
