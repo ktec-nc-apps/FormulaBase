@@ -329,7 +329,8 @@
     function legendre(a, p) { if (!isInt(p) || p < 3 || !bIsPrime(B(p))) return NaN; return jacobi(a, p); }
     // Multiplicative order of a mod n (NaN when gcd(a, n) > 1).
     function ord(a, n) {
-      if (!isInt(a) || !posInt(n) || n < 2) return NaN;
+      if (!isInt(a) || !posInt(n)) return NaN;
+      if (n === 1) return 1; // everything is 1 modulo 1, so the first power is
       const A = ((B(a) % B(n)) + B(n)) % B(n); const M = B(n);
       if (bgcd(A, M) !== 1n) return NaN;
       let r = B(carmichael(n));

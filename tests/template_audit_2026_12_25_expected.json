@@ -1,0 +1,21 @@
+{"cases": [
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 1}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 2}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 4}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 5}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 8}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 10}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 25}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 1024}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 3}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 7}, "want": 6.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 12}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 13}, "want": 6.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 17}, "want": 16.0, "tol": 1e-09},
+{"group": "ord", "name": "Period of the Decimal Expansion of 1/n", "values": {"n": 97}, "want": 96.0, "tol": 1e-09},
+{"group": "ord", "name": "Perfect Shuffles to Restore a Deck (Out-Shuffle)", "values": {"n": 2}, "want": 1.0, "tol": 1e-09},
+{"group": "ord", "name": "Perfect Shuffles to Restore a Deck (Out-Shuffle)", "values": {"n": 4}, "want": 2.0, "tol": 1e-09},
+{"group": "ord", "name": "Perfect Shuffles to Restore a Deck (Out-Shuffle)", "values": {"n": 8}, "want": 3.0, "tol": 1e-09},
+{"group": "ord", "name": "Perfect Shuffles to Restore a Deck (Out-Shuffle)", "values": {"n": 52}, "want": 8.0, "tol": 1e-09}
+],
+"rules": []}

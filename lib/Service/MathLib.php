@@ -503,7 +503,8 @@ class MathLib {
 	}
 
 	private static function ord(float $a, float $n): float {
-		if (!self::isInt($a) || !self::posInt($n) || $n < 2) { return NAN; }
+		if (!self::isInt($a) || !self::posInt($n)) { return NAN; }
+		if ($n == 1.0) { return 1.0; } // everything is 1 modulo 1, so the first power is
 		$M = self::g($n);
 		$A = gmp_mod(self::g($a), $M);
 		if (gmp_cmp(gmp_gcd($A, $M), 1) !== 0) { return NAN; }
