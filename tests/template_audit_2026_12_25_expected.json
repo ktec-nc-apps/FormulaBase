@@ -278,6 +278,9 @@
 {"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": 20}, "want": 71.30798479087453, "tol": 1e-09},
 {"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": "9.1"}, "want": 51.0, "tol": 1e-09},
 {"group": "aqi", "name": "Air Quality Index (linear)", "values": {"C": "35.4"}, "want": 100.0, "tol": 1e-09},
-{"group": "oks", "name": "Object Keypoint Similarity (One Keypoint)", "values": {}, "want": 0.9304342842557178, "tol": 1e-09}
+{"group": "oks", "name": "Object Keypoint Similarity (One Keypoint)", "values": {}, "want": 0.9304342842557178, "tol": 1e-09},
+{"group": "latency", "name": "End-to-End Generation Latency", "values": {"nout": 1}, "want": 0.3, "tol": 1e-09},
+{"group": "latency", "name": "End-to-End Generation Latency", "values": {"nout": 2}, "want": 0.31666666666666665, "tol": 1e-09},
+{"group": "latency", "name": "End-to-End Generation Latency", "values": {"nout": 500}, "want": 8.616666666666667, "tol": 1e-09}
 ],
 "rules": []}
