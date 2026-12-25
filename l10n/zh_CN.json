@@ -25346,7 +25346,8 @@
         "Distances and R share the same unit (km); bearings are in degrees. d13/R is a central angle in radians, so R must match the units of d13.": "距离与 R 使用相同单位（千米）；方位角以度为单位。d13/R 是以弧度表示的圆心角，因此 R 的单位必须与 d13 一致。",
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "这是克服阻力所需的功率，并非发动机输出轴功率，未计入推进效率损失。D 应以牛顿计，V 以 m/s 计，结果单位为瓦特。",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "以（推力超出阻力的部分乘以空速）除以重量，计算爬升率。它利用可用的比剩余功率，表明飞机获得高度的速率。",
-        "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "正值表示车轮打滑（驱动时），负值表示制动（−1 表示车轮抱死）；车轮速度与车速须使用相同单位。纵向附着力峰值通常出现在滑移率约 0.1-0.2 处。"
+        "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "正值表示车轮打滑（驱动时），负值表示制动（−1 表示车轮抱死）；车轮速度与车速须使用相同单位。纵向附着力峰值通常出现在滑移率约 0.1-0.2 处。",
+        "Menu": "菜单"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

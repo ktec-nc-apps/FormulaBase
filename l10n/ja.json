@@ -25346,7 +25346,8 @@
         "Distances and R share the same unit (km); bearings are in degrees. d13/R is a central angle in radians, so R must match the units of d13.": "距離とRは同じ単位（km）、方位は度です。d13/Rはラジアンの中心角なのでRはd13と単位を合わせる必要があります。",
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "これは抗力に打ち勝つための仕事率であり、エンジン軸出力ではなく、推進効率の損失は含みません。D をニュートン、V を m/s とすればワットになります。",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "上昇率を、余剰推力（推力−抗力）×対気速度を重量で割って求めます。利用可能な比余剰動力によって航空機がどれだけ速く高度を得られるかを表します。",
-        "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "正の値はホイールスピン（駆動時）、負の値は制動を示します（−1 は車輪が完全にロックした状態）。車輪速度と車両速度は同じ単位を用いる必要があります。前後方向のグリップは通常スリップ率0.1～0.2付近でピークとなります。"
+        "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "正の値はホイールスピン（駆動時）、負の値は制動を示します（−1 は車輪が完全にロックした状態）。車輪速度と車両速度は同じ単位を用いる必要があります。前後方向のグリップは通常スリップ率0.1～0.2付近でピークとなります。",
+        "Menu": "メニュー"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

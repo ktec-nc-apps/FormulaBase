@@ -224,7 +224,7 @@
 #formulabase-root .topbar .title .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #formulabase-root .topbar .spacer { flex: 1; }
 #formulabase-root .topbar-actions { display: flex; align-items: center; gap: 8px; }
-#formulabase-root .ta-break { display: none; }
+#formulabase-root .ta-ic, #formulabase-root .fb-empty-btns { display: none; } /* phones only */
 #formulabase-root .hamburger { display: none; }
 
 #formulabase-root .content { flex: 1; overflow-y: auto; padding: 18px 20px 40px; }
@@ -511,37 +511,9 @@
 
 #formulabase-root .backdrop { display: none; }
 
-/* ---------- Mobile ---------- */
+/* ---------- Mobile ---------- (the drawer, the bar, the dialogs and the cards: see the end of this file) */
 @media (max-width: 780px) {
-  #formulabase-root .sidebar {
-    position: fixed; z-index: 40; top: var(--header-height, 50px); left: 0; height: calc(100dvh - var(--header-height, 50px));
-    transform: translateX(-100%); transition: transform .22s ease; box-shadow: var(--shadow);
-  }
-  #formulabase-root .sidebar.open { transform: translateX(0); }
-  #formulabase-root .backdrop.show { display: block; position: fixed; top: var(--header-height, 50px); left: 0; right: 0; bottom: 0; background: rgba(8,12,22,.45); z-index: 35; }
-  #formulabase-root .hamburger { display: inline-flex; }
   #formulabase-root .rec-grid { grid-template-columns: 1fr; }
-  #formulabase-root .tpl-grid { grid-template-columns: 1fr; }
-  /* Full-screen modals: no mask padding + stretch so the header ✕ and footer
-     buttons stay on-screen (otherwise a 100dvh modal in a padded mask overflows
-     and its close/cancel controls get pushed out of view). */
-  /* Nextcloud's header stays on top of everything in the content area, so the dialog
-     starts below it rather than under it. */
-  #formulabase-root .modal-mask { padding: var(--header-height, 50px) 0 0; align-items: stretch; }
-  #formulabase-root .modal { width: 100%; max-height: calc(100dvh - var(--header-height, 50px)); height: calc(100dvh - var(--header-height, 50px)); border-radius: 0; }
-  #formulabase-root .modal.wide { width: 100%; }
-  #formulabase-root .content { padding: 14px 14px 40px; }
-  /* Header wraps to its own full row. Row 1: view switcher (left) + New record
-     (right); row 2: Edit collection + Collection settings. */
-  #formulabase-root .topbar { padding: 12px 14px; flex-wrap: wrap; row-gap: 8px; }
-  #formulabase-root .topbar-actions { flex: 1 0 100%; flex-wrap: wrap; gap: 6px; align-items: center; }
-  #formulabase-root .topbar-actions .btn.sm { padding: 6px 9px; font-size: 12px; }
-  #formulabase-root .topbar-actions .viewswitch { order: 1; margin-right: 0; }
-  #formulabase-root .topbar-actions .btn.accent { order: 2; margin-left: auto; }
-  #formulabase-root .topbar-actions .ta-break { display: block; order: 3; flex-basis: 100%; height: 0; }
-  #formulabase-root .topbar-actions .btn.sm:not(.accent) { order: 4; }
-  #formulabase-root .schema-row { grid-template-columns: 1fr; }
-  #formulabase-root .schema-row.sortable { grid-template-columns: auto 1fr; }
   /* Table view: cap the frozen first column at half the screen width. */
   #formulabase-root .rec-table .rt-frozen { max-width: 50vw; }
   #formulabase-root .rec-table .rt-fval { max-width: 42vw; }
@@ -697,6 +669,8 @@
 
 @media (max-width: 900px) {
   #formulabase-root .fb-content { flex-direction: column; }
+  /* as wide as the page and no wider: a long name used to push the cards' buttons off the right edge */
+  #formulabase-root .fb-listcol { width: 100%; }
   #formulabase-root .fb-side { width: 100%; flex: 1 1 auto; position: static; }
   #formulabase-root .fb-resizer { display: none; }
 }
@@ -1035,15 +1009,6 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
 #formulabase-root .fb-ai-thumb button:hover, #formulabase-root .fb-ai-thumb button:focus-visible { background: var(--danger, #c00); }
 #formulabase-root .fb-ai-attnote { flex: 1 0 100%; margin: 0; color: var(--danger); font-size: 12.5px; }
 #formulabase-root .fb-ai.is-drop { outline: 2px dashed var(--primary); outline-offset: -4px; }
-@media (max-width: 780px) {
-  #formulabase-root .layout.has-ai { flex-direction: column; }
-  #formulabase-root .layout.has-ai .main { flex: 1 1 auto; min-height: 0; }
-  #formulabase-root .fb-ai { width: 100%; flex: 0 0 45%; max-width: none; border-left: 0; border-top: 1px solid var(--border); }
-  #formulabase-root .fb-ai-grip { display: none; }
-  #formulabase-root .fb-aibar { width: 100%; flex: 0 0 30px; flex-direction: row; justify-content: center; padding: 0 10px; border-left: 0; border-top: 1px solid var(--border); }
-  #formulabase-root .fb-aibar .lb { writing-mode: horizontal-tb; }
-}
-
 /* ---------- settings tabs (drawn as NetBase draws its own; the owner, 2026-10-04) ---------- */
 #formulabase-root .set-tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--primary); margin: 0 0 18px; }
 /* One row where they fit, more where they do not: they share the width and wrap only when
@@ -1063,8 +1028,6 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
 #formulabase-root .set-tab.active { background: var(--surface); color: var(--primary); border-color: var(--border); z-index: 1; }
 #formulabase-root .set-tab.active::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -2px; height: 2px; background: var(--primary); }
 #formulabase-root .set-tab .ic { flex: 0 0 auto; font-size: 15px; line-height: 1; }
-@media (max-width: 560px) { #formulabase-root .set-tab { flex: 1 1 100%; border-radius: 0; margin-right: 0; } }
-
 /* ---------- the right button (drawn as EditBase draws its menu; the owner, 2026-10-04) ---------- */
 /* Above every dialog, so that a text field inside one has its cut, copy and paste too. */
 #formulabase-root .fb-ctxmenu {
@@ -1190,3 +1153,310 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
 #formulabase-root .fb-solve-input,
 #formulabase-root .fb-hist-out,
 #formulabase-root .fb-steps li { unicode-bidi: isolate; direction: ltr; }
+
+/* ================= Phones (the owner, 2026-12-26) =================
+   Everything a phone needs, kept last so that it wins over the rules above by plain cascade.
+   Upright: up to 780px wide, where the list of collections has no room of its own any more.
+   On its side: a low touch screen, however wide. A mouse on a wide window never meets these. */
+@media (max-width: 780px), (max-height: 480px) and (pointer: coarse) {
+  /* ---- the list of collections: a drawer over the page ---- */
+  #formulabase-root .sidebar {
+    position: fixed; z-index: 40; top: var(--header-height, 50px); bottom: 0; left: 0; width: min(var(--sidebar-w), 86vw);
+    visibility: hidden; transform: translateX(-100%); transition: transform .22s ease, visibility 0s .22s; box-shadow: var(--shadow);
+  }
+  [dir="rtl"] #formulabase-root .sidebar { left: auto; right: 0; transform: translateX(100%); }
+  #formulabase-root .sidebar.open, [dir="rtl"] #formulabase-root .sidebar.open { visibility: visible; transform: none; transition: transform .22s ease; }
+  #formulabase-root .backdrop.show { display: block; position: fixed; top: var(--header-height, 50px); left: 0; right: 0; bottom: 0; background: rgba(8,12,22,.45); z-index: 35; }
+  #formulabase-root .brand { padding: 12px 16px 8px; }
+  #formulabase-root .coll-list { overscroll-behavior: contain; }
+  #formulabase-root .coll-item { min-height: 44px; margin: 0 0 2px; padding: 8px 10px; }
+  /* the names are chosen from here, so a long one has two lines to say what it is */
+  #formulabase-root .coll-item .nm { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; overflow-wrap: anywhere; }
+  #formulabase-root .sidebar-foot { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  #formulabase-root .sidebar-foot .btn { margin: 0; min-height: 42px; }
+
+  /* ---- the bar: one row, ☰ always at its start ---- */
+  /* what is narrow is this column, not always the screen: with the assistant open on a phone on its side it is half of it */
+  #formulabase-root .main { container: fb-main / inline-size; }
+  #formulabase-root .hamburger { display: inline-flex; flex: 0 0 auto; width: 42px; height: 42px; margin: 0; padding: 0; font-size: 20px; }
+  #formulabase-root .topbar { min-height: 50px; padding: 3px 8px 3px 4px; gap: 4px; }
+  #formulabase-root .topbar .spacer { display: none; }
+  /* the description under the name rather than beside it, where neither could be read */
+  #formulabase-root .topbar .title { flex: 1 1 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; align-content: center; gap: 0; font-size: 15.5px; line-height: 1.3; }
+  #formulabase-root .topbar .title .share-badge { grid-column: 1; grid-row: 1 / span 2; }
+  #formulabase-root .topbar .title .ic { grid-column: 2; grid-row: 1 / span 2; margin-inline-end: 7px; }
+  #formulabase-root .topbar .title .nm { grid-column: 3; grid-row: 1; }
+  #formulabase-root .topbar .title .nm:last-child { grid-row: 1 / span 2; }
+  #formulabase-root .topbar .title .desc { grid-column: 3; grid-row: 2; margin: 0; font-size: 11.5px; }
+  #formulabase-root .topbar-actions { flex: 0 0 auto; gap: 6px; }
+  #formulabase-root .topbar-actions .btn { margin: 0; min-height: 40px; }
+
+  /* ---- the page: cards in one column, the steps and the history right under the open card
+     (they used to stand below the last formula of the collection) ---- */
+  #formulabase-root .fb-content { flex-direction: column; align-items: stretch; gap: 0; padding: 10px 10px 32px; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none; }
+  #formulabase-root .fb-listcol { display: contents; }
+  #formulabase-root .fb-content > *, #formulabase-root .fb-listcol > * { flex: 0 0 auto; min-width: 0; max-width: 100%; }
+  #formulabase-root .fb-side { order: 1; position: static; width: 100%; min-width: 0; gap: 10px; margin: 0 0 12px; }
+  #formulabase-root .fb-card.active ~ .fb-card { order: 2; }
+  #formulabase-root .fb-resizer { display: none; }
+  #formulabase-root .fb-card { padding: 12px; margin-bottom: 12px; }
+  #formulabase-root .fb-card .btn, #formulabase-root .fb-side .btn { margin: 0; }
+  #formulabase-root .fb-name { overflow-wrap: anywhere; line-height: 1.4; }
+  #formulabase-root .fb-actions .btn { min-height: 38px; min-width: 40px; }
+  #formulabase-root .fb-md, #formulabase-root .fb-notes { overflow-wrap: anywhere; }
+  /* a formula wider than the card is dragged sideways; a shade at the edge says there is more */
+  #formulabase-root .fb-expr, #formulabase-root .fb-expr-preview, #formulabase-root .fb-steps li, #formulabase-root .tpl-expr {
+    --ground: var(--surface-2); overscroll-behavior-x: contain; scrollbar-width: none;
+    background:
+      linear-gradient(to right, var(--ground) 40%, transparent) left / 36px 100% no-repeat local,
+      linear-gradient(to left, var(--ground) 40%, transparent) right / 36px 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--muted) 45%, transparent), transparent) left / 12px calc(100% - 4px) no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--muted) 45%, transparent), transparent) right / 12px calc(100% - 4px) no-repeat scroll,
+      var(--ground);
+  }
+  #formulabase-root .fb-steps li, #formulabase-root .tpl-expr { --ground: var(--surface); }
+  #formulabase-root .fb-expr { padding: 10px 12px; margin-bottom: 10px; }
+  #formulabase-root .fb-expr math { font-size: 1.3em; }
+  #formulabase-root .fb-vars { gap: 8px 10px; margin-bottom: 10px; }
+  #formulabase-root .fb-var { justify-content: flex-end; min-width: 0; gap: 2px; }
+  /* a list or a matrix is long: a row to itself, instead of lying over its neighbour */
+  #formulabase-root .fb-var:has(.fb-vtext) { grid-column: 1 / -1; }
+  #formulabase-root .fb-vtext { min-width: 0; }
+  #formulabase-root .fb-vlabel { min-height: 30px; line-height: 1.35; }
+  /* the target beside the name: small to look at, wide enough to hit */
+  #formulabase-root .fb-solve-btn { flex: 0 0 auto; width: 36px; height: 36px; min-height: 0; margin: -4px 0 -4px -4px; font-size: 14px; opacity: .8; }
+  #formulabase-root .fb-vinput input { margin: 0; min-width: 0; height: 42px; padding: 0 10px; font-size: 16px; }
+  #formulabase-root .fb-vunit { max-width: 50%; font-size: 12.5px; overflow-wrap: anywhere; line-height: 1.25; }
+  #formulabase-root .fb-solve { flex-wrap: wrap; padding: 10px; }
+  #formulabase-root .fb-solve .spacer { display: none; }
+  #formulabase-root .fb-solve-input { flex: 1 1 130px; min-width: 0; margin: 0; height: 42px; font-size: 16px; }
+  #formulabase-root .fb-solve .err-msg { flex: 1 1 60%; }
+  #formulabase-root .fb-solve .btn { margin-inline-start: auto; min-height: 38px; padding: 4px 14px; }
+  #formulabase-root .fb-result .fb-rvalue { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+  #formulabase-root .fb-result .btn { flex: 0 0 auto; min-height: 40px; padding: 4px 14px; font-size: 13.5px; }
+  #formulabase-root .fb-side-sec { padding: 12px; }
+  #formulabase-root .fb-side-h .btn { min-height: 36px; margin-inline-start: auto; padding: 4px 12px; }
+  #formulabase-root .fb-steps li .fb-math math { font-size: 16px; }
+  #formulabase-root .fb-hist-restore { margin: 0; }
+  #formulabase-root .fb-hist-in { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; line-height: 1.4; }
+  #formulabase-root .fb-hist-copy, #formulabase-root .fb-hist-del { width: 40px; margin: 0; padding: 0; }
+  #formulabase-root .fb-empty-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #formulabase-root .fb-empty-btns .btn { margin: 0; min-height: 44px; }
+
+  /* ---- the welcome ---- */
+  #formulabase-root .fb-welcome { padding-top: 8px; }
+  #formulabase-root .fb-welcome-card { padding: 22px 18px; }
+  #formulabase-root .fb-welcome-card h2 { font-size: 21px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+  #formulabase-root .fb-welcome-btns .btn { margin: 0; min-height: 44px; }
+
+  /* ---- dialogs: the whole page under Nextcloud's bar; the head and the buttons stay, the
+     middle scrolls ---- */
+  #formulabase-root .modal-mask { padding: var(--header-height, 50px) 0 0; align-items: stretch; }
+  #formulabase-root .modal, #formulabase-root .modal.wide, #formulabase-root .modal:has(> .set-head) { width: 100%; height: auto; max-height: none; border: 0; border-radius: 0; }
+  #formulabase-root .modal-head, #formulabase-root .modal-foot { flex: 0 0 auto; }
+  #formulabase-root .modal-head { padding: 4px 6px 4px 14px; min-height: 50px; gap: 8px; }
+  #formulabase-root .modal-head h3 { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #formulabase-root .modal-head .icon-btn, #formulabase-root .modal-head .set-close { flex: 0 0 auto; width: 42px; height: 42px; margin: 0; padding: 0; }
+  #formulabase-root .modal-head.set-head { padding-top: 6px; padding-bottom: 6px; }
+  #formulabase-root .set-head .ic.big { font-size: 24px; }
+  #formulabase-root .set-head strong { font-size: 16px; line-height: 1.3; }
+  #formulabase-root .set-head .dim { font-size: 12px; line-height: 1.3; }
+  #formulabase-root .modal-body { padding: 12px 14px; overscroll-behavior: contain; }
+  #formulabase-root .modal-foot { flex-wrap: wrap; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  #formulabase-root .modal-foot .btn { margin: 0; min-height: 42px; }
+  /* the ones with only buttons in the foot share the width, and take a second row before they leave the screen */
+  #formulabase-root .modal-foot:not(:has(> .spacer)) > .btn { flex: 1 1 auto; }
+  #formulabase-root .control, #formulabase-root .field > input, #formulabase-root .field > select, #formulabase-root .field > textarea { margin: 0; font-size: 16px; }
+  #formulabase-root select.control { align-items: center; } /* .control stretches: the chosen word stood at the top of the box */
+  #formulabase-root .modal-body .btn.xs, #formulabase-root .modal-body .btn.sm { margin: 0; min-height: 38px; }
+  #formulabase-root .settings-body .field { padding-left: 0; }
+  #formulabase-root .settings-body .field > label { margin-left: 0; }
+  #formulabase-root .settings-body .share-section .share-body { padding-left: 0; }
+  #formulabase-root .radios { gap: 2px 16px; }
+  #formulabase-root .radios label { min-height: 42px; gap: 8px; }
+  #formulabase-root .modal-body > p:first-child { margin-bottom: 12px; }
+
+  /* the collection */
+  #formulabase-root .iconpick-head input { flex: 1 1 60px; min-width: 0; margin: 0; }
+  #formulabase-root .iconpick-head .iconpick-cur { margin: 0; }
+  #formulabase-root .emoji-popup { width: min(420px, calc(100vw - 16px)); max-height: calc(100dvh - var(--header-height, 50px) - 130px); margin-top: calc(var(--header-height, 50px) / 2); }
+  #formulabase-root .emoji-popup .emoji-search { min-height: 42px; }
+  #formulabase-root .emoji-tab, #formulabase-root .emoji-btn { margin: 0; min-height: 40px; }
+  #formulabase-root .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  #formulabase-root .share-toggle { min-height: 42px; margin: 0; }
+  #formulabase-root .share-add input:not([type='checkbox']):not([type='radio']) { margin: 0; }
+  #formulabase-root .share-add > .btn { margin-top: 8px; padding: 8px 18px; }
+  #formulabase-root .share-results { max-height: 220px; }
+  #formulabase-root .share-result { min-height: 40px; margin: 0; }
+  #formulabase-root .share-row .share-user { white-space: normal; overflow-wrap: anywhere; }
+  #formulabase-root .share-row .icon-btn, #formulabase-root .share-picked .icon-btn { width: 40px; height: 40px; margin: 0; padding: 0; }
+
+  /* the formula editor */
+  #formulabase-root .fb-pad-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+  #formulabase-root .fb-pad-row .fb-pad-btn { min-width: 0; min-height: 40px; padding: 0 2px; }
+  #formulabase-root .fb-pad-vars { display: flex; }
+  #formulabase-root .fb-pad-vars .fb-pad-btn { padding: 0 12px; min-width: 44px; }
+  #formulabase-root .fb-funcs-item { min-height: 40px; margin: 0; align-items: center; flex-wrap: wrap; gap: 0 10px; font-size: 13.5px; }
+  #formulabase-root .fb-funcs-item code { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+  /* one variable: its key and name, then its unit, kind, default and ✕ */
+  #formulabase-root .modal .schema-row { display: grid; grid-template-columns: 1fr 1fr 1fr 40px; gap: 6px; padding: 8px; }
+  #formulabase-root .modal .schema-row > .control.control { width: 100% !important; min-width: 0; height: 42px; min-height: 0; padding: 0 8px; font-size: 16px; }
+  #formulabase-root .modal .schema-row > .control:nth-child(2) { grid-column: 2 / -1; }
+  #formulabase-root .modal .schema-row > .btn { width: 40px; min-height: 42px; padding: 0; }
+  #formulabase-root .field.frow { gap: 12px; }
+  #formulabase-root .field.frow > span:first-child { flex: 1 1 auto; }
+  #formulabase-root .field.frow > span:first-child .control { width: 100% !important; }
+
+  /* the templates and their settings */
+  #formulabase-root .modal-body > .empty-hint.sm:first-child { padding: 0 0 8px; }
+  #formulabase-root .tpl-search { top: -12px; padding: 8px 0; margin-bottom: 0; }
+  #formulabase-root .tpl-search-ic { display: none; } /* the box says itself what it is for */
+  #formulabase-root .tpl-search .control { min-width: 0; height: 42px; padding: 0 12px; }
+  #formulabase-root .tpl-search-clear { width: 40px; height: 40px; margin: 0; }
+  #formulabase-root .tpl-search-count { padding: 2px 8px; }
+  #formulabase-root .tpl-top-h { margin-top: 14px; }
+  #formulabase-root .tpl-group-h { min-height: 44px; margin: 0; padding: 8px 10px; }
+  #formulabase-root .tpl-group.open .tpl-grid { padding: 8px; gap: 8px; }
+  #formulabase-root .tpl-card { padding: 10px; }
+  #formulabase-root .tpl-card .tpl-name { overflow-wrap: anywhere; line-height: 1.4; }
+  #formulabase-root .tpl-add { width: 40px; height: 40px; margin: 0; }
+  #formulabase-root .tpl-desc.fb-md { font-size: 12.5px; }
+  #formulabase-root .fb-tplset-tree { max-height: none; overflow: visible; border: 0; padding: 0; }
+  #formulabase-root .fb-tplset-row { min-height: 42px; padding-top: 0; padding-bottom: 0; border-bottom: 1px solid var(--border); }
+  #formulabase-root .fb-tplset-row label { min-height: 42px; gap: 8px; }
+  #formulabase-root .fb-tplset-row.lvl1 { padding-left: 14px; }
+  #formulabase-root .fb-tplset-row.lvl2 { padding-left: 62px; gap: 8px; min-height: 40px; }
+  #formulabase-root .fb-tplset-fold { flex: 0 0 40px; width: 40px; height: 36px; margin: 0; }
+
+  /* the settings: its tabs side by side, the icon over the name */
+  #formulabase-root .set-tabs { flex-wrap: nowrap; margin-bottom: 14px; }
+  #formulabase-root .set-tab { flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 3px; margin: 0 -1px -1px 0; padding: 7px 4px 6px; font-size: 12px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+  #formulabase-root .set-group .fl > input, #formulabase-root .set-group .fl > select, #formulabase-root .set-group .fl > textarea,
+  #formulabase-root .set-group .fl-row > input, #formulabase-root .set-group .fl-row > select,
+  #formulabase-root .set-group .ai-widthbox > input, #formulabase-root .set-group .ai-widthbox > select { font-size: 16px; }
+  #formulabase-root .set-group .fl-row.range > input[type=range] { min-height: 40px; }
+  #formulabase-root .filepick { flex-wrap: wrap; }
+
+  /* choosing a folder: the path in full, and one thing to scroll instead of two */
+  #formulabase-root .fp-cur { direction: ltr; white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; }
+  #formulabase-root .fp-list { max-height: none; }
+  #formulabase-root .note-list, #formulabase-root .fp-list { display: flex; flex-direction: column; gap: 6px; }
+  #formulabase-root .note-item { min-height: 44px; margin: 0; }
+  #formulabase-root .note-item .ni-cat:empty { display: none; }
+  #formulabase-root .note-item .ni-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+
+  /* ---- a message, and the menu under a long press ---- */
+  #formulabase-root .fb-toast { bottom: calc(52px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
+  #formulabase-root .fb-ctxmenu .ci { min-height: 42px; margin: 0; }
+
+  /* ---- the assistant ---- */
+  #formulabase-root .fb-ai-grip { display: none; }
+  #formulabase-root .fb-ai-head { min-height: 48px; padding: 2px 6px 2px 12px; gap: 4px; }
+  #formulabase-root .fb-ai-head .model { flex: 0 1 auto; min-width: 0; }
+  #formulabase-root .fb-ai-head .fb-ai-ic, #formulabase-root .fb-ai-head .hnd, #formulabase-root .fb-ai-head .fb-ai-new { flex: 0 0 auto; width: 40px; height: 40px; margin: 0; padding: 0; }
+  #formulabase-root .fb-ai-head .fb-ai-new .lb { display: none; }
+  #formulabase-root .fb-ai-msgs { overscroll-behavior: contain; font-size: 14px; }
+  #formulabase-root .fb-ai-msgs .fb-ai-msg { max-width: calc(100% - 40px); }
+  #formulabase-root .fb-ai-copy { width: 34px; height: 34px; }
+  #formulabase-root .fb-ai-foot { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  #formulabase-root .fb-ai-foot textarea { margin: 0; min-height: 44px; height: 44px; font-size: 16px; line-height: 1.4; }
+  #formulabase-root .fb-ai-foot .btn { margin: 0; min-height: 44px; }
+  #formulabase-root .fb-ai-thumb button { width: 32px; height: 32px; font-size: 18px; }
+  /* shut: the whole strip opens it, not only the triangle */
+  #formulabase-root .fb-aibar { position: relative; }
+  #formulabase-root .fb-aibar .hnd { position: static; margin: 0; min-height: 0; background: transparent; }
+  #formulabase-root .fb-aibar .hnd::after { content: ''; position: absolute; inset: 0; }
+}
+
+/* Upright: the assistant opens upwards from a strip at the foot, and says so. */
+@media (max-width: 780px) {
+  #formulabase-root .layout.has-ai { flex-direction: column; }
+  #formulabase-root .layout.has-ai .main { flex: 1 1 auto; min-height: 0; }
+  #formulabase-root .fb-aibar { width: 100%; flex: 0 0 auto; height: calc(36px + env(safe-area-inset-bottom)); flex-direction: row; justify-content: center; gap: 4px; padding: 0 10px env(safe-area-inset-bottom); border-left: 0; border-top: 1px solid var(--border); }
+  #formulabase-root .fb-aibar .lb { writing-mode: horizontal-tb; }
+  #formulabase-root .fb-ai { width: 100%; flex: 0 0 60%; max-width: none; border-left: 0; border-top: 1px solid var(--border); }
+  #formulabase-root .fb-aibar .hnd, #formulabase-root .fb-ai-head .hnd { font-size: 0; }
+  #formulabase-root .fb-aibar .hnd::before { content: '▲'; font-size: 11px; }
+  #formulabase-root .fb-ai-head .hnd::before { content: '▼'; font-size: 12px; }
+}
+/* No height for two things at once (the on-screen keyboard is up): the bar and the assistant. */
+@media (max-width: 780px) and (max-height: 480px) {
+  #formulabase-root .layout.has-ai:has(> .fb-ai) .main { flex: 0 0 auto; }
+  #formulabase-root .layout.has-ai:has(> .fb-ai) .main > .content { display: none; }
+  #formulabase-root .fb-ai { flex: 1 1 0; }
+}
+
+/* Narrow: the bar's buttons are their icons (the words are still there for a screen reader), and
+   a card's own buttons stand under its name and its result instead of squeezing them. */
+@container fb-main (max-width: 620px) {
+  #formulabase-root .topbar-actions .btn { width: 40px; padding: 0; font-size: 17px; }
+  #formulabase-root .topbar-actions .btn.accent { font-size: 22px; }
+  #formulabase-root .ta-ic { display: inline; }
+  #formulabase-root .ta-lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #formulabase-root .fb-head { flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
+  #formulabase-root .fb-name { flex: 1 1 100%; }
+  #formulabase-root .fb-actions { flex: 1 1 auto; justify-content: flex-end; }
+  /* the result as running text, so that a long one breaks where it must */
+  #formulabase-root .fb-result { display: block; padding: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+  #formulabase-root .fb-result .fb-req { margin-inline-end: 7px; }
+  #formulabase-root .fb-result .fb-runit { margin-inline-start: 7px; }
+  #formulabase-root .fb-result .spacer { display: block; height: 8px; }
+  #formulabase-root .fb-result .spacer:last-child { display: none; }
+  #formulabase-root .fb-result .btn { width: calc(50% - 4px); }
+  #formulabase-root .fb-result .btn + .btn { margin-inline-start: 8px; }
+  #formulabase-root .fb-welcome-btns .btn, #formulabase-root .fb-empty-btns .btn { flex: 1 1 100%; }
+}
+@media (max-width: 620px) {
+  /* the theme: a row each, the picture beside the words */
+  #formulabase-root .theme-picks { grid-template-columns: 1fr; gap: 8px; }
+  #formulabase-root .theme-pick { display: grid; grid-template-columns: 68px 1fr; gap: 0 12px; align-items: center; padding: 8px 34px 8px 8px; }
+  #formulabase-root .theme-pick .swatch { grid-row: 1 / span 2; margin: 0; }
+  #formulabase-root .theme-pick strong { align-self: end; line-height: 1.35; }
+  #formulabase-root .theme-pick .dim { align-self: start; }
+}
+@media (max-width: 360px) {
+  #formulabase-root .fb-hist li { flex-wrap: wrap; }
+  #formulabase-root .fb-hist-restore { flex: 1 1 100%; }
+  #formulabase-root .fb-hist-copy, #formulabase-root .fb-hist-del { flex: 1 1 0; min-height: 38px; }
+  #formulabase-root .emoji-tab { flex: 1 0 18%; }
+  #formulabase-root .fb-actions { gap: 4px; }
+  #formulabase-root .fb-actions .btn { padding: 4px 8px; }
+  #formulabase-root .modal-foot { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  #formulabase-root .modal-foot .btn { padding: 6px 10px; }
+  #formulabase-root .modal .schema-row { grid-template-columns: 1fr 1fr 40px; }
+  #formulabase-root .modal .schema-row > .control:nth-child(4) { grid-column: 2 / -1; }
+  #formulabase-root .modal .schema-row > .control:nth-child(5) { grid-column: 1 / 3; }
+}
+
+/* On its side: every row is dear. The assistant keeps to a strip at the side, which costs no
+   height, and opens as half of the page. */
+@media (max-height: 480px) and (min-width: 540px) and (pointer: coarse) {
+  #formulabase-root .topbar { min-height: 46px; padding-top: 2px; padding-bottom: 2px; }
+  #formulabase-root .sidebar-foot { flex-direction: row; }
+  #formulabase-root .sidebar-foot .btn { flex: 1 1 auto; width: auto; min-width: 0; padding: 4px 6px; font-size: 12.5px; white-space: normal; }
+  #formulabase-root .fb-content { padding: 8px 8px 20px; }
+  #formulabase-root .modal-head { min-height: 44px; padding-top: 1px; padding-bottom: 1px; }
+  #formulabase-root .modal-foot { padding-top: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); }
+  #formulabase-root .modal-foot .btn { min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
+  #formulabase-root .modal-foot:not(:has(> .spacer)) { justify-content: flex-end; }
+  #formulabase-root .modal-foot:not(:has(> .spacer)) > .btn { flex: 0 1 auto; }
+  #formulabase-root .set-tab { flex-direction: row; justify-content: center; padding: 8px; }
+  #formulabase-root .fb-welcome { padding-top: 0; }
+  #formulabase-root .fb-welcome-card { max-width: 640px; padding: 10px 18px; }
+  #formulabase-root .fb-welcome-card .logo.big { font-size: 34px; line-height: 1.2; }
+  #formulabase-root .fb-welcome-card h2 { margin: 2px 0; }
+  #formulabase-root .fb-welcome-card p { margin: 0 0 10px; }
+  #formulabase-root .emoji-popup { max-height: calc(100dvh - var(--header-height, 50px) - 12px); }
+  #formulabase-root .fb-toast { bottom: 14px; }
+  #formulabase-root .layout.has-ai { flex-direction: row; }
+  #formulabase-root .layout.has-ai:has(> .fb-ai) .main { flex: 1 1 0; }
+  #formulabase-root .layout.has-ai:has(> .fb-ai) .main > .content { display: flex; }
+  #formulabase-root .fb-aibar { flex: 0 0 28px; width: 28px; height: auto; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 10px 0 0; border-top: 0; border-left: 1px solid var(--border); }
+  #formulabase-root .fb-aibar .lb { writing-mode: vertical-rl; }
+  #formulabase-root .fb-ai { flex: 0 0 50%; width: 50%; border-top: 0; border-left: 1px solid var(--border); }
+  #formulabase-root .fb-ai-head { min-height: 44px; }
+  #formulabase-root .fb-aibar .hnd::before { content: '◀'; }
+  #formulabase-root .fb-ai-head .hnd::before { content: '▶'; }
+  #formulabase-root .fb-aibar .hnd, #formulabase-root .fb-ai-head .hnd { font-size: 0; }
+  #formulabase-root .fb-aibar .hnd::before, #formulabase-root .fb-ai-head .hnd::before { font-size: 11px; }
+}
