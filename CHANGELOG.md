@@ -2,6 +2,18 @@
 
 All notable changes to FormulaBase.
 
+## 0.10.7 — 2026-12-26
+
+FormulaBase on a smartphone: easier to read and to use, upright and on its side. Nothing changes on a computer's full-size window. (スマートフォンの画面を、縦向きでも横向きでも見やすく、使いやすくしました。パソコンの通常の大きさの画面は変わりません。)
+
+### Improved
+- The list of collections, a new collection and the settings are reached from every screen with ☰. There was no way to them on a phone. (☰ から、どの画面でもコレクションの一覧・新規コレクション・設定を開けます。これまで、スマートフォンでは開けませんでした。)
+- Formulas fit the width of the screen, with their buttons for editing, exporting, deleting, copying and recording. They ran off the right edge. (計算式が画面の幅に収まり、編集・出力・削除・コピー・記録のボタンも全て見えます。これまでは、右端が切れていました。)
+- Dialogs fill the screen, and their title and buttons stay in view. (ダイアログは画面いっぱいに開き、見出しとボタンはいつも見えます。)
+- The steps of the calculation and the history stand right under the formula they belong to, not after the last one. (計算過程と履歴を、その計算式のすぐ下に表示します。これまでは、最後の計算式の下に表示していました。)
+- On its side, the formulas have the width of the screen. (横向きでは、計算式を画面の幅いっぱいに表示します。)
+- Buttons are larger, and an iPhone no longer enlarges the page when a field is touched. (ボタンを押しやすい大きさにしました。iPhone で入力欄に触れても、画面が勝手に拡大しません。)
+
 ## 0.10.6 — 2026-12-25
 
 Fixes to templates that gave wrong results. Please update. (誤った結果を出していたテンプレートを直しました。更新してください。)
