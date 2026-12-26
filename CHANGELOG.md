@@ -2,6 +2,19 @@
 
 All notable changes to FormulaBase.
 
+## 0.10.8 — 2026-12-27
+
+Photos for the AI assistant, taken with a phone, and a better screen on a tablet. Nothing changes on a computer, and no calculation changes. (スマートフォンの写真を、AI アシスタントに送れるようになりました。タブレットの画面も改良しました。パソコンの画面と計算は、何も変わりません。)
+
+### Added
+- On a smartphone or tablet, the AI assistant has a button to choose photos, up to four at a time. (スマートフォンやタブレットでは、AI アシスタントに写真を選ぶボタンが出ます。一度に 4 枚まで送れます。)
+
+### Fixed
+- On a tablet held upright, the AI assistant opens under the formulas. It left almost no room for them. (縦向きのタブレットでは、AI アシスタントが計算式の下に開きます。これまでは、計算式がほとんど見えなくなっていました。)
+- On a tablet held sideways, the AI assistant takes no more than half of the room beside the list. (横向きのタブレットでは、AI アシスタントの幅を、左の一覧を除いた画面の半分までにしました。)
+- On a tablet, a formula's name, its result and its buttons are no longer cut off, and the steps stand under the formula where the screen is narrow. (タブレットで、計算式の名前、結果、ボタンが切れません。画面が狭いときは、計算過程を計算式の下に表示します。)
+- The AI assistant no longer speaks of Ctrl+V and dragging on a smartphone or tablet. (スマートフォンやタブレットでは、AI アシスタントに Ctrl+V とドラッグの案内を表示しません。)
+
 ## 0.10.7 — 2026-12-26
 
 FormulaBase on a smartphone: easier to read and to use, upright and on its side. Nothing changes on a computer's full-size window. (スマートフォンの画面を、縦向きでも横向きでも見やすく、使いやすくしました。パソコンの通常の大きさの画面は変わりません。)
