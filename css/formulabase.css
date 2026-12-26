@@ -1010,6 +1010,16 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
 }
 #formulabase-root .fb-ai-thumb button:hover, #formulabase-root .fb-ai-thumb button:focus-visible { background: var(--danger, #c00); }
 #formulabase-root .fb-ai-attnote { flex: 1 0 100%; margin: 0; color: var(--danger); font-size: 12.5px; }
+/* photos from the phone: shown where a finger is used; with a mouse there are Ctrl+V and dropping */
+#formulabase-root .fb-ai-foot .fb-ai-photo { display: none; }
+@media (pointer: coarse) {
+  #formulabase-root .fb-ai-foot .fb-ai-photo {
+    flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation;
+  }
+  #formulabase-root .fb-ai-foot .fb-ai-photo:disabled { opacity: .4; cursor: default; }
+  #formulabase-root .fb-ai-foot .fb-ai-photo svg { display: block; }
+}
 #formulabase-root .fb-ai.is-drop { outline: 2px dashed var(--primary); outline-offset: -4px; }
 /* ---------- settings tabs (drawn as NetBase draws its own; the owner, 2026-10-04) ---------- */
 #formulabase-root .set-tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--primary); margin: 0 0 18px; }

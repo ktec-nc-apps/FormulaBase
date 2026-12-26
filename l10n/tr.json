@@ -25347,7 +25347,8 @@
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "Bu, motor mil gücü değil, sürüklemeyi yenmek için gereken güçtür; itme verimi kayıpları dahil değildir. Sonucun watt olması için D'yi newton, V'yi m/s cinsinden tutun.",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "Tırmanma hızını sürüklemeyi aşan fazla itki çarpı hava hızının ağırlığa bölümü olarak hesaplar. Bir uçağın mevcut özgül fazla gücü kullanarak ne kadar hızlı irtifa kazanabileceğini ifade eder.",
         "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "Pozitif değerler tekerlek patinajını (sürüş), negatif değerler frenlemeyi (−1: kilitlenmiş tekerlek) gösterir; tekerlek ve araç hızı aynı birimi kullanmalıdır. En yüksek boyuna tutunma tipik olarak 0.1-0.2 kayma oranı civarında oluşur.",
-        "Menu": "Menü"
+        "Menu": "Menü",
+        "Add images": "Görüntü ekle"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

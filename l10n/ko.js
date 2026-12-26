@@ -25348,6 +25348,7 @@ OC.L10N.register(
     "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "이는 엔진 축 동력이 아니라 항력을 이겨 내는 데 필요한 동력이며, 추진 효율 손실은 포함되지 않습니다. 결과를 와트로 얻으려면 D는 뉴턴, V는 m/s로 넣으십시오.",
     "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "(추력 - 항력) × 대기속도 ÷ 중량으로 상승률을 계산합니다. 비잉여 출력을 이용해 항공기가 얼마나 빨리 고도를 높일 수 있는지를 나타냅니다.",
     "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "양수 값은 휠스핀(구동)을, 음수 값은 제동(−1은 휠 락업 상태)을 나타내며, 바퀴 속도와 차량 속도는 동일한 단위를 사용해야 합니다. 최대 종방향 그립은 일반적으로 슬립비 0.1~0.2 부근에서 발생합니다.",
-    "Menu": "메뉴"
+    "Menu": "메뉴",
+    "Add images": "이미지 추가"
 },
 "nplurals=1; plural=0;");

@@ -25347,7 +25347,8 @@
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "Il s'agit de la puissance nécessaire pour vaincre la traînée, et non de la puissance à l'arbre moteur ; les pertes de rendement propulsif ne sont pas incluses. Gardez D en newtons et V en m/s pour un résultat en watts.",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "Calcule le taux de montée à partir de l'excédent de poussée sur la traînée multiplié par la vitesse, divisé par le poids. Il exprime la vitesse à laquelle un avion peut gagner de l'altitude grâce à l'excédent de puissance spécifique disponible.",
         "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "Des valeurs positives indiquent un patinage (accélération), des valeurs négatives indiquent un freinage (−1 correspond à une roue bloquée) ; la vitesse de la roue et celle du véhicule doivent être exprimées dans la même unité. L'adhérence longitudinale maximale se produit généralement pour un taux de glissement d'environ 0,1 à 0,2.",
-        "Menu": "Menu"
+        "Menu": "Menu",
+        "Add images": "Ajouter des images"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

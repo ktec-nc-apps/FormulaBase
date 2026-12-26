@@ -25348,6 +25348,7 @@ OC.L10N.register(
     "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "این توان لازم برای غلبه بر پساست، نه توان محور موتور؛ اتلاف‌های بازده پیشرانشی لحاظ نشده‌اند. D را برحسب نیوتن و V را برحسب m/s نگه دارید تا نتیجه برحسب وات باشد.",
     "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "آهنگ صعود را از روی رانش اضافی نسبت به پسا ضرب در تندی هوایی تقسیم بر وزن محاسبه می‌کند. بیان می‌کند هواپیما با توان اضافی ویژهٔ در دسترس با چه سرعتی ارتفاع می‌گیرد.",
     "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "مقادیر مثبت نشان‌دهنده بکسوات چرخ (در حالت رانش) و مقادیر منفی نشان‌دهنده ترمزگیری (−1 یعنی چرخ قفل‌شده) است؛ سرعت چرخ و خودرو باید واحد یکسانی داشته باشند. بیشینه چسبندگی طولی معمولاً در نسبت لغزش حدود 0.1-0.2 رخ می‌دهد.",
-    "Menu": "منو"
+    "Menu": "منو",
+    "Add images": "افزودن تصویر"
 },
 "nplurals=2; plural=(n > 1);");

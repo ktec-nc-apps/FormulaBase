@@ -25347,7 +25347,8 @@
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "Jde o výkon potřebný k překonání odporu, nikoli o výkon na hřídeli motoru; ztráty propulzní účinnosti nejsou zahrnuty. D zadávejte v newtonech a V v m/s, aby výsledek vyšel ve wattech.",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "Vypočítá stoupavost jako přebytek tahu nad odporem krát vzdušná rychlost dělené tíhou. Vyjadřuje, jak rychle může letadlo nabírat výšku s využitím dostupného měrného přebytku výkonu.",
         "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "Kladné hodnoty znamenají prokluz kol (při záběru), záporné hodnoty brzdění (−1 odpovídá zablokovanému kolu); rychlost kola i vozidla musí být ve stejné jednotce. Maximální podélná přilnavost obvykle nastává při skluzu kolem 0.1-0.2.",
-        "Menu": "Nabídka"
+        "Menu": "Nabídka",
+        "Add images": "Přidat obrázky"
     },
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 }

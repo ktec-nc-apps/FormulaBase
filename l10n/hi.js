@@ -25348,6 +25348,7 @@ OC.L10N.register(
     "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "यह ड्रैग पर काबू पाने के लिए आवश्यक शक्ति है, न कि इंजन शाफ्ट पावर; प्रणोदक दक्षता हानियाँ शामिल नहीं हैं। वाट में परिणाम के लिए D को न्यूटन में और V को m/s में रखें।",
     "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "(थ्रस्ट - कर्षण) × वायुवेग / भार के रूप में चढ़ाई की दर निकालता है। यह बताता है कि उपलब्ध विशिष्ट आधिक्य शक्ति से विमान कितनी तेज़ी से ऊँचाई प्राप्त कर सकता है।",
     "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "धनात्मक मान व्हील-स्पिन (ड्राइविंग) दर्शाते हैं, ऋणात्मक मान ब्रेकिंग दर्शाते हैं (−1 का अर्थ है लॉक हुआ पहिया); पहिए और वाहन की गति दोनों को समान इकाई में होना चाहिए। शिखर अनुदैर्ध्य पकड़ आमतौर पर लगभग 0.1-0.2 स्लिप अनुपात पर होती है।",
-    "Menu": "मेन्यू"
+    "Menu": "मेन्यू",
+    "Add images": "छवियाँ जोड़ें"
 },
 "nplurals=2; plural=(n != 1);");

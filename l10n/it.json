@@ -25347,7 +25347,8 @@
         "This is power required to overcome drag, not engine shaft power; propulsive efficiency losses are not included. Keep D in newtons and V in m/s for a result in watts.": "Questa è la potenza necessaria per superare la resistenza, non la potenza all'albero motore; non sono incluse le perdite di efficienza propulsiva. Mantieni D in newton e V in m/s per ottenere il risultato in watt.",
         "Computes the rate of climb from the excess thrust over drag times airspeed, divided by weight. It expresses how fast an aircraft can gain altitude using the specific excess power available.": "Calcola il rateo di salita dall'eccesso di spinta rispetto alla resistenza moltiplicato per la velocità, diviso per il peso. Esprime la velocità con cui un aereo può guadagnare quota utilizzando la potenza specifica in eccesso disponibile.",
         "Positive values indicate wheelspin (driving), negative values indicate braking (−1 is a locked wheel); both wheel and vehicle speed must use the same unit. Peak longitudinal grip typically occurs around 0.1-0.2 slip ratio.": "Valori positivi indicano slittamento delle ruote (in trazione), valori negativi indicano una frenata (−1 corrisponde a una ruota bloccata); la velocità della ruota e del veicolo devono utilizzare la stessa unità. L'aderenza longitudinale massima si verifica tipicamente intorno a un rapporto di slittamento di 0,1-0,2.",
-        "Menu": "Menu"
+        "Menu": "Menu",
+        "Add images": "Aggiungi immagini"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
