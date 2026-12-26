@@ -1484,3 +1484,22 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
   #formulabase-root .fb-aibar .hnd, #formulabase-root .fb-ai-head .hnd { font-size: 0; }
   #formulabase-root .fb-aibar .hnd::before, #formulabase-root .fb-ai-head .hnd::before { font-size: 11px; }
 }
+
+/* ---------- A tablet held upright ----------
+   The list at the left stays, and beside the assistant's own column next to nothing was left for the
+   work: here the assistant opens under the work, as on a phone. 5/4 and not "portrait", so that the
+   on-screen keyboard, which takes the height, does not turn the page round while someone types. */
+@media (min-width: 781px) and (max-width: 1100px) and (min-height: 481px) and (max-aspect-ratio: 5/4) and (pointer: coarse) {
+  #formulabase-root .layout.has-ai { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  #formulabase-root .layout.has-ai > .sidebar { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  #formulabase-root .layout.has-ai > .main { grid-column: 2; grid-row: 1; min-height: 0; }
+  #formulabase-root .layout.has-ai > .fb-aibar, #formulabase-root .layout.has-ai > .fb-ai { grid-column: 2; grid-row: 2; width: auto; border-left: 0; border-top: 1px solid var(--border); }
+  #formulabase-root .layout.has-ai:has(> .fb-ai) { grid-template-rows: minmax(0, 1fr) minmax(0, 45%); }
+  #formulabase-root .layout.has-ai > .fb-ai { max-width: none; }
+  #formulabase-root .fb-ai-grip { display: none; }
+  #formulabase-root .fb-aibar { height: calc(36px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; flex-direction: row; justify-content: center; gap: 6px; padding: 0 10px env(safe-area-inset-bottom, 0px); }
+  #formulabase-root .fb-aibar .lb { writing-mode: horizontal-tb; }
+  #formulabase-root .fb-aibar .hnd, #formulabase-root .fb-ai-head .hnd { font-size: 0; }
+  #formulabase-root .fb-aibar .hnd::before { content: '▲'; font-size: 11px; }
+  #formulabase-root .fb-ai-head .hnd::before { content: '▼'; font-size: 11px; }
+}
