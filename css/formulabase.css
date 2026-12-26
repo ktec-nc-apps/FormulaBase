@@ -1289,7 +1289,11 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
   #formulabase-root .share-results { max-height: 220px; }
   #formulabase-root .share-result { min-height: 40px; margin: 0; }
   #formulabase-root .share-row .share-user { white-space: normal; overflow-wrap: anywhere; }
-  #formulabase-root .share-row .icon-btn, #formulabase-root .share-picked .icon-btn { width: 40px; height: 40px; margin: 0; padding: 0; }
+  #formulabase-root .share-row .icon-btn, #formulabase-root .share-picked .icon-btn { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; padding: 0; }
+  /* the three rights side by side: one under another the last was out of sight on a low screen */
+  #formulabase-root .share-top .perm-menu { display: flex; flex-wrap: wrap; left: auto; right: 0; width: max-content; max-width: calc(100vw - 48px); }
+  #formulabase-root .share-top .perm-opt { width: auto; min-height: 40px; }
+  #formulabase-root [dir="rtl"] .share-top .perm-menu, [dir="rtl"] #formulabase-root .share-top .perm-menu { left: 0; right: auto; }
 
   /* the formula editor */
   #formulabase-root .fb-pad-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
@@ -1352,12 +1356,16 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
   /* ---- the assistant ---- */
   #formulabase-root .fb-ai-grip { display: none; }
   #formulabase-root .fb-ai-head { min-height: 48px; padding: 2px 6px 2px 12px; gap: 4px; }
-  #formulabase-root .fb-ai-head .model { flex: 0 1 auto; min-width: 0; }
+  #formulabase-root .fb-ai-head .model { flex: 0 9999 auto; min-width: 0; }
+  #formulabase-root .fb-ai-head .ttl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #formulabase-root .fb-ai-head .fb-ai-ic, #formulabase-root .fb-ai-head .hnd, #formulabase-root .fb-ai-head .fb-ai-new { flex: 0 0 auto; width: 40px; height: 40px; margin: 0; padding: 0; }
   #formulabase-root .fb-ai-head .fb-ai-new .lb { display: none; }
   #formulabase-root .fb-ai-msgs { overscroll-behavior: contain; font-size: 14px; }
   #formulabase-root .fb-ai-msgs .fb-ai-msg { max-width: calc(100% - 40px); }
   #formulabase-root .fb-ai-copy { width: 34px; height: 34px; }
+  /* beside the message also where the page runs from right to left */
+  #formulabase-root .fb-ai-msg.is-bot .fb-ai-copy { left: auto; inset-inline-start: calc(100% + 4px); }
+  #formulabase-root .fb-ai-msg.is-user .fb-ai-copy { right: auto; inset-inline-end: calc(100% + 4px); }
   #formulabase-root .fb-ai-foot { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   #formulabase-root .fb-ai-foot textarea { margin: 0; min-height: 44px; height: 44px; font-size: 16px; line-height: 1.4; }
   #formulabase-root .fb-ai-foot .btn { margin: 0; min-height: 44px; }
