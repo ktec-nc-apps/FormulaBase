@@ -2759,7 +2759,7 @@ const _hoisted_116 = {
 }
 const _hoisted_117 = {
   key: 1,
-  class: "fb-ai-hint"
+  class: "fb-ai-hint ai-by-key"
 }
 const _hoisted_118 = { class: "fb-ai-bubble" }
 const _hoisted_119 = {

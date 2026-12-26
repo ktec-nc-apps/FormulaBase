@@ -927,6 +927,8 @@ html.fb-col-resizing, html.fb-col-resizing * { cursor: col-resize !important; -w
 #formulabase-root .fb-ai-head .model { font-weight: 400; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30%; }
 #formulabase-root .fb-ai-msgs { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 #formulabase-root .fb-ai-msgs .fb-ai-hint { color: var(--muted); margin: 4px 0; }
+/* a phone or tablet has neither Ctrl+V nor anything to drop */
+@media (pointer: coarse) { #formulabase-root .fb-ai-msgs .fb-ai-hint.ai-by-key { display: none; } }
 #formulabase-root .fb-ai-msgs .fb-ai-msg { display: flex; flex-direction: column; max-width: 92%; }
 #formulabase-root .fb-ai-msgs .fb-ai-msg.is-user { align-self: flex-end; align-items: flex-end; }
 #formulabase-root .fb-ai-msgs .fb-ai-msg.is-bot { align-self: flex-start; }
