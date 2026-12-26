@@ -3929,12 +3929,12 @@ return function render(_ctx, _cache) {
               ? (_openBlock(), _createElementBlock("button", {
                   key: 1,
                   type: "button",
-                  class: "fb-ai-photo",
+                  class: _normalizeClass(["fb-ai-photo", { wait: _ctx.ai.adding }]),
                   onClick: _cache[26] || (_cache[26] = $event => (_ctx.$refs.aiFile.click())),
-                  disabled: !_ctx.ai.ready,
+                  disabled: !_ctx.ai.ready || _ctx.ai.adding,
                   title: _ctx.t('Add images'),
                   "aria-label": _ctx.t('Add images')
-                }, _hoisted_141, 8 /* PROPS */, _hoisted_139))
+                }, _hoisted_141, 10 /* CLASS, PROPS */, _hoisted_139))
               : _createCommentVNode("v-if", true),
             (_ctx.ai.imagesOk)
               ? (_openBlock(), _createElementBlock("input", {
@@ -3963,7 +3963,7 @@ return function render(_ctx, _cache) {
               type: "button",
               class: "btn primary",
               onClick: _cache[33] || (_cache[33] = (...args) => (_ctx.aiSend && _ctx.aiSend(...args))),
-              disabled: _ctx.ai.busy || !_ctx.ai.ready || (!_ctx.ai.input.trim() && !_ctx.ai.images.length)
+              disabled: _ctx.ai.busy || _ctx.ai.adding || !_ctx.ai.ready || (!_ctx.ai.input.trim() && !_ctx.ai.images.length)
             }, _toDisplayString(_ctx.t('Send')), 9 /* TEXT, PROPS */, _hoisted_143)
           ])
         ], 38 /* CLASS, STYLE, NEED_HYDRATION */))
@@ -5589,7 +5589,7 @@ return function render(_ctx, _cache) {
         ai: { show: false, ready: false, reason: '', model: '', read: [], search: false, open: false,
           msgs: [], input: '', busy: false, busyText: '', error: '', composing: false, ask: 0,
           // images waiting to go with the next question; whether this AI connection takes images
-          images: [], attNote: '', drop: false, imagesOk: false,
+          images: [], attNote: '', adding: false, drop: false, imagesOk: false,
           // the conversation's token on the server (kept per tab and collection), saving to Files
           // and what was saved, and a word when AI-Hub had let the conversation go
           conv: '', saving: '', saved: null, note: '' },
@@ -6507,11 +6507,17 @@ return function render(_ctx, _cache) {
         e.preventDefault();
         this.aiAddFiles(Array.from(e.dataTransfer.files || []));
       },
-      /** Photos chosen with the button. The box is emptied, so that the same photo can be chosen again after × has taken it off. */
-      aiPicked(e) {
+      /**
+       * Photos chosen with the button. The box is emptied, so that the same photo can be chosen
+       * again after × has taken it off. A phone takes a moment to make large photos smaller: until
+       * then nothing is sent, or the question would go without them.
+       */
+      async aiPicked(e) {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
-        if (files.length) { this.aiAddFiles(files); }
+        if (!files.length) { return; }
+        this.ai.adding = true;
+        try { await this.aiAddFiles(files); } finally { this.ai.adding = false; }
       },
       /**
        * Add images to the question: PNG, JPEG, GIF or WebP, up to 4, at most 5 MB each. A photo
@@ -6613,7 +6619,7 @@ return function render(_ctx, _cache) {
       async aiSend() {
         const text = this.ai.input.trim();
         const images = this.ai.images.slice();
-        if ((!text && !images.length) || this.ai.busy || !this.ai.ready) return;
+        if ((!text && !images.length) || this.ai.busy || this.ai.adding || !this.ai.ready) return;
         this.ai.input = '';
         this.ai.error = '';
         this.ai.images = [];
